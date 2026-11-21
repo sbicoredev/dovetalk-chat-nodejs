@@ -29,6 +29,13 @@
       "dependsOn": ["^build"],
       "env": ["TEST_*"]
     },
+    "test:unit": {
+      "dependsOn": ["^build"]
+    },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "env": ["TEST_*"]
+    },
     "test:coverage": {
       "dependsOn": ["^build"],
       "env": ["TEST_*"],

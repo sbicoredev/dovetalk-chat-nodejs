@@ -1,6 +1,5 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { Camera, UserMinus, UserPlus } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
@@ -8,8 +7,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { isMockApi } from "@/lib/api";
-import { useMock } from "@/lib/api/context";
 import { errorMessage } from "@/lib/api/errors";
 import { useMe } from "@/lib/auth/me";
 import { chatMeta, compareChats, isChatBlocked, isSavedContact } from "@/lib/chat-helpers";
@@ -31,8 +28,6 @@ import { notify, useUi } from "@/lib/stores/ui";
 export function SettingsForm() {
   const me = useMe();
   const closeDialog = useUi((s) => s.closeDialog);
-  const qc = useQueryClient();
-  const mock = useMock();
   const updateMe = useUpdateMe();
   const upload = useUploadFile();
   const logout = useLogout();
@@ -48,7 +43,6 @@ export function SettingsForm() {
   const [name, setName] = useState(me.name);
   const [about, setAbout] = useState(me.about);
   const [error, setError] = useState("");
-  const [confirmReset, setConfirmReset] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const blocked = contacts.filter((c) => c.blocked);
 
@@ -214,43 +208,6 @@ export function SettingsForm() {
           </ul>
         )}
       </section>
-
-      {isMockApi && mock ? (
-        <section aria-label="Demo data" className="border-border border-t pt-4">
-          <h3 className="font-display pb-1 text-sm font-semibold">Demo data</h3>
-          <p className="text-muted-foreground text-sm">
-            Your chats, contacts and settings are saved in this browser. Reset to start over with
-            the original demo data.
-          </p>
-          {confirmReset ? (
-            <div className="border-danger/40 bg-danger/5 mt-3 flex items-center justify-between gap-3 rounded-xl border p-3 text-sm">
-              <span>Erase everything you changed?</span>
-              <div className="flex gap-2">
-                <Button onClick={() => setConfirmReset(false)} size="sm">
-                  Cancel
-                </Button>
-                <Button
-                  onClick={() => {
-                    mock.reset();
-                    void qc.invalidateQueries();
-                    setConfirmReset(false);
-                    closeDialog();
-                    notify("Demo data reset");
-                  }}
-                  size="sm"
-                  variant="danger"
-                >
-                  Reset
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button className="mt-3" onClick={() => setConfirmReset(true)} size="sm">
-              Reset demo data
-            </Button>
-          )}
-        </section>
-      ) : null}
 
       <div className="flex justify-between gap-2">
         <Button

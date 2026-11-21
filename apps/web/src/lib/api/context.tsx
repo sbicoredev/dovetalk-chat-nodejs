@@ -23,7 +23,5 @@ function useBackend(): Backend {
 
 export const useApi = (): Api => useBackend().api;
 export const useRealtime = (): RealtimeClient => useBackend().realtime;
-/** The mock server controls (for example, reset). `null` when a real API is used. */
-export const useMock = () => useBackend().mock;
 /** Restores and renews the sign-in. See `lib/auth/session-manager.ts`. */
 export const useSessionManager = (): SessionManager => useBackend().session;

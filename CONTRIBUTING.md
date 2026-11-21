@@ -24,12 +24,13 @@ pnpm dev
 4. It runs the API (<http://localhost:3001/docs>), the worker and the web app (<http://localhost:3000>). The packages
    recompile as you save (`tsc --watch`) and the Node apps restart on the new output; the web app hot-reloads.
 
-Flags: `pnpm dev --no-infra` (you run Postgres, Redis and S3 yourself), `--skip-migrate`, `--seed`, and `--mock-web`
-(leave the web app on its in-browser mock server). `pnpm dev:infra` and `pnpm dev:down` start and stop the three
-services alone, and `pnpm dev:apps` runs only the apps.
+Flags: `pnpm dev --no-infra` (you run Postgres, Redis and S3 yourself), `--skip-migrate` and `--seed`.
+`pnpm dev:infra` and `pnpm dev:down` start and stop the three services alone, and `pnpm dev:apps` runs only the
+apps. The web app always runs on the real API: it calls it at `http://localhost:3001` through its own `/api` path
+unless you set the variables in `apps/web/.env.example`.
 
 The Compose `app` profile builds the three Dockerfiles. It is for checking the images and for running the
-conformance and end-to-end suites, not for everyday work.
+end-to-end suite, not for everyday work.
 
 ## Checks
 
@@ -46,11 +47,6 @@ pnpm test:coverage       # the same, with coverage reports in each package's cov
 - Integration tests need Postgres, Redis and an S3-compatible server. Set `TEST_DATABASE_URL`,
   `TEST_REDIS_URL` and `TEST_S3_ENDPOINT` to ones you already run, or start Docker and Testcontainers starts
   them for you.
-- `pnpm --filter @dovetalk/web test:conformance` runs the shared behaviour suite against a live API
-  (`CONFORMANCE_BASE_URL`), with the worker running. The same suite runs against the in-browser mock on every
-  `pnpm test`. When you build a new endpoint, enable its area in `IMPLEMENTED_AREAS`
-  (`apps/web/src/lib/api/conformance/http.harness.ts`) in the same change. See
-  [ADR 0007](docs/adr/0007-one-conformance-suite-for-both-backends.md).
 - `pnpm --filter @dovetalk/web test:e2e` runs Playwright against the Compose stack.
 - `pnpm format` applies Biome's fixes. Do not run `biome check --write --unsafe` over the repository and do not
   turn `useSortedPackageJson` on; both are explained in
@@ -69,7 +65,7 @@ pnpm test:coverage       # the same, with coverage reports in each package's cov
 | `packages/core` | Business rules, used by **both** apps. A rule has one implementation, here |
 | `packages/db` | Drizzle schema, migrations, client |
 | `packages/contracts` | DTO types, error codes, shared constants |
-| `apps/web` | The Next.js client, and the conformance suite |
+| `apps/web` | The Next.js client |
 
 The API and the worker never import each other. If both need something, it goes in `packages/core`
 ([ADR 0001](docs/adr/0001-two-deployables-shared-libraries.md)). Decisions with reasons are in
@@ -115,7 +111,7 @@ Branch from `main`, keep the pull request to one change, and rebase on `main` be
 description says what changed and why, how to test it, and what you did **not** run. The checklist:
 
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm lint:boundaries` and `pnpm test` pass
-- [ ] New behaviour has a test, and a new endpoint is in the conformance suite and in OpenAPI with its error codes
+- [ ] New behaviour has a test, and a new endpoint is in OpenAPI with its error codes
 - [ ] A rule that both apps need is in `packages/core`, not copied
 - [ ] Docs are updated (`docs/API.md`, an ADR, the edge-case register) if behaviour or a decision changed
 - [ ] No secrets, no `.env` files, no generated files

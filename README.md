@@ -27,7 +27,7 @@ API through Redis and the worker to the database.
 - **Statuses** that expire after a day, and **typing and presence** in real time.
 - **Bots** that answer after a believable pause, run by a separate worker. New accounts start with 14 contacts,
   11 chats and 153 messages so there is something to look at.
-- **A web client** that runs on the real API, or on an in-browser mock server for development without a backend.
+- **A web client** that runs on the real API, with a one-click guest account (no sign-up) for trying it out.
 
 ## What to look at first
 
@@ -50,8 +50,6 @@ API through Redis and the worker to the database.
   [ADR 0004](docs/adr/0004-bullmq-over-rabbitmq.md), [ADR 0010](docs/adr/0010-job-design-and-cleanup.md)
 - **Blocking.** The person who blocked you never sees your messages, and you are not told.
   [ADR 0017](docs/adr/0017-blocking-semantics.md)
-- **One conformance suite** runs against both the mock and the real API, so they cannot drift apart.
-  [ADR 0007](docs/adr/0007-one-conformance-suite-for-both-backends.md)
 
 ## Tech stack
 
@@ -65,7 +63,7 @@ API through Redis and the worker to the database.
 | Files              | S3-compatible storage (SeaweedFS locally, any S3 service in production), signed URLs   |
 | Web client         | Next.js, React, TanStack Query, Zustand, Tailwind                                       |
 | Observability      | OpenTelemetry, Collector, Tempo, Prometheus, Loki, Grafana (dashboards generated as code) |
-| Testing            | Vitest, Testcontainers, Playwright, k6, a conformance suite shared by the mock and the API |
+| Testing            | Vitest, Testcontainers, Playwright, k6                                                  |
 | Tooling            | Biome through Ultracite, dependency-cruiser, Husky, commitlint, Renovate, release-please |
 | Delivery           | Docker Compose profiles, nginx, GitHub Actions                                          |
 
@@ -168,7 +166,7 @@ pnpm dev     # env files, Postgres/Redis/S3 from images (no Docker build), migra
 
 The API is at <http://localhost:3001/docs> and the web app at <http://localhost:3000>, where you can sign in as
 `demo@dovetalk.app` / `dovetalk123`. Packages recompile on save and the Node apps restart; nothing is built into an
-image. Options (`--no-infra`, `--skip-migrate`, `--seed`, `--mock-web`) are in [CONTRIBUTING.md](CONTRIBUTING.md#set-up).
+image. Options (`--no-infra`, `--skip-migrate`, `--seed`) are in [CONTRIBUTING.md](CONTRIBUTING.md#set-up).
 
 To start things yourself instead:
 
@@ -180,8 +178,9 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev:apps                                     # API, worker and web, recompiling on save
 ```
 
-Without an `apps/web/.env.local` the web app runs on its mock server (`pnpm dev` makes that file for you). To point it at the API yourself, copy
-`apps/web/.env.example` to `apps/web/.env.local` and set the three addresses, then restart it:
+The web app needs no env file for this: with nothing set it calls the API at `http://localhost:3001` through its own
+`/api` path. To point it somewhere else, copy `apps/web/.env.example` to `apps/web/.env.local` and set the three
+addresses (these are the defaults), then restart it:
 
 ```bash
 NEXT_PUBLIC_API_URL=/api                    # the browser calls the API through the web app
@@ -202,20 +201,20 @@ pnpm lint && pnpm typecheck && pnpm lint:boundaries && pnpm test
 pnpm test:coverage       # the same, with a coverage report in each package
 ```
 
+Each kind of test has its own command:
+
+| Command | What runs | Needs |
+| --- | --- | --- |
+| `pnpm test:unit` | Pure logic: API, core, contracts, telemetry, web, load-test helpers | Nothing |
+| `pnpm test:integration` | API, worker, core, db against real Postgres, Redis and S3 | Docker (Testcontainers) or `TEST_DATABASE_URL`, `TEST_REDIS_URL`, `TEST_S3_ENDPOINT` |
+| `pnpm test:e2e` | Playwright, browser to database | The Compose stack running |
+| `pnpm test:chaos` | Kills and restarts services under live users | The Compose stack, plus Docker or `CHAOS_CMD` |
+| `pnpm test:load` | Socket fan-out (`--strict`) and k6 REST scenario | A running scale stack; set `BASE_URL`, `PAIRS`, `DURATION`, `RATE` |
+| `pnpm test` | Unit and integration together | As integration |
+
 `pnpm lint` is Biome (lint, format and import order); `pnpm format` applies its fixes. Tests need Postgres, Redis and
 an S3-compatible server: set `TEST_DATABASE_URL`, `TEST_REDIS_URL` and `TEST_S3_ENDPOINT` to ones you already run, or
 let Testcontainers start them through Docker.
-
-**Conformance suite.** One set of behaviour tests, `apps/web/src/lib/api/conformance/suite.ts`, runs against both
-backends. The mock runs it on every `pnpm test`. To run it against a live API (the demo account must be seeded, and
-`RATE_LIMIT_*` raised because every test signs up its own account):
-
-```bash
-CONFORMANCE_BASE_URL=http://localhost:3001 pnpm --filter @dovetalk/web test:conformance
-```
-
-The real API runs every area, all 53 tests, **with the worker running**: the `bots` test needs it, and without it that
-test fails with "No reply arrived". CI runs this against the Compose stack, worker included.
 
 **End-to-end tests.** Playwright drives Chromium against the whole stack in `apps/web/e2e`: creating an account and
 staying signed in across a reload, a guest and a bot's reply, two people in two browsers (typing, live delivery, a
@@ -230,11 +229,24 @@ pnpm --filter @dovetalk/web test:e2e
 Every test signs up its own people, so raise the API's `RATE_LIMIT_*` in `.env` first (CI sets them to a million).
 `E2E_BASE_URL` points the tests at another address.
 
+**Chaos tests.** `apps/web/e2e/chaos` kills and restarts parts of the running stack under live users: the API (polite
+shutdown and crash), Postgres and Redis (the API must stay alive, report not ready and recover), the worker (a pending
+bot reply is still delivered when one is back) and file storage (uploads fail cleanly). They stop and start containers,
+so they are left out of the normal run and are run on their own, after the stack is up:
+
+```bash
+E2E_CHAOS=1 pnpm --filter @dovetalk/web test:e2e --project=chaos
+```
+
+They drive `docker compose kill|stop|start <service>`. To run them against a stack started another way, set `CHAOS_CMD`
+to an executable that is called as `$CHAOS_CMD <stop|kill|start> <api|worker|postgres|redis|s3>`.
+Browser-level faults that need no control of the stack (a person going offline, a lost response, a 503) are in
+`e2e/resilience.spec.ts` and run with the rest.
+
 ## API
 
 Every REST endpoint of the contract is built and tested, and every change is also announced over socket.io, on any
-number of API instances. See [docs/API.md](docs/API.md) for the full contract, including where the real API differs
-from the mock, and `/docs` on a running API for the OpenAPI document (every route has examples and its error codes).
+number of API instances. See [docs/API.md](docs/API.md) for the full contract, and `/docs` on a running API for the OpenAPI document (every route has examples and its error codes).
 
 | Area      | Endpoints                                                                                       |
 | --------- | ----------------------------------------------------------------------------------------------- |
@@ -256,7 +268,7 @@ Anything that was decided and not obvious is in the [edge-case register](docs/ed
 ## Layout
 
 ```
-apps/web        Next.js client (mock server or the real API), with Playwright tests in e2e/
+apps/web        Next.js client (on the real API), with Playwright tests in e2e/
 apps/api        NestJS HTTP and socket.io API
 apps/worker     NestJS standalone app: BullMQ processors
 packages/contracts   DTO types, error codes, shared constants

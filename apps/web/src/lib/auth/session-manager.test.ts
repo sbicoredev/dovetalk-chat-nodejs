@@ -36,7 +36,7 @@ describe("tokenExpiry", () => {
     expect(tokenExpiry(jwt(1_800_000_000))).toBe(1_800_000_000_000);
   });
 
-  it("returns null for anything that is not a JWT, such as the mock's tokens", () => {
+  it("returns null for anything that is not a JWT, such as an opaque token", () => {
     expect(tokenExpiry("mock.u_me.1794755211383")).toBeNull();
     expect(tokenExpiry("garbage")).toBeNull();
     expect(tokenExpiry("")).toBeNull();

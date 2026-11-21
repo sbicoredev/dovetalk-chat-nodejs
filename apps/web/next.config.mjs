@@ -2,15 +2,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Where the API is, as seen from the web server (not from the browser). Used when the browser
-// calls the API through this app's own /api path. Read at build time: the rewrite is baked into
-// the build, so change it with a rebuild.
-const apiProxyTarget = process.env.API_PROXY_TARGET?.trim().replace(/\/+$/u, "");
-
-if (process.env.NEXT_PUBLIC_API_URL?.trim().startsWith("/") && !apiProxyTarget) {
-  throw new Error(
-    "NEXT_PUBLIC_API_URL is a path on this site, so API_PROXY_TARGET must say where the API is (for example http://localhost:3001).",
-  );
-}
+// calls the API through this app's own /api path, which is the default (NEXT_PUBLIC_API_URL unset
+// means "/api"). Without API_PROXY_TARGET it is the API's default address, http://localhost:3001.
+// Read at build time: the rewrite is baked into the build, so change it with a rebuild.
+const apiUrl = process.env.NEXT_PUBLIC_API_URL?.trim() || "/api";
+const apiProxyTarget =
+  process.env.API_PROXY_TARGET?.trim().replace(/\/+$/u, "") ||
+  (apiUrl.startsWith("/") ? "http://localhost:3001" : undefined);
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

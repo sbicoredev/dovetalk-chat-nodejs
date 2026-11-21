@@ -1,22 +1,19 @@
 # Dovetalk
 
-The web client of Dovetalk, built with Next.js, Tailwind CSS and Base UI. It runs in one of two modes, chosen when the app is built:
-
-- **Mock mode** (the default, `NEXT_PUBLIC_API_URL` empty): an in-browser server with dummy data, saved in your browser (localStorage). No backend needed. Sign in with `demo@dovetalk.app` / `dovetalk123`, create an account, or choose Try the demo. In Settings, Reset demo data starts over. The mock holds one account at a time.
-- **Real mode** (`NEXT_PUBLIC_API_URL=/api`): the same app talks to the NestJS API and its socket.io server, through the web app's own `/api` path. Create an account, sign in, or choose Try the demo (a guest account with the demo chats). Reset demo data is hidden.
+The web client of Dovetalk, built with Next.js, Tailwind CSS and Base UI. It always talks to the real NestJS API and its socket.io server, through the web app's own `/api` path. Create an account, sign in, or choose Try the demo (a throwaway guest account with the demo chats, deleted after 24 hours).
 
 Run commands from the repository root (the repo is a pnpm workspace, Node 26 and pnpm 12).
 
 ## Run it
 
-Mock mode:
+With the API and worker running (`pnpm dev` from the repository root starts them with Postgres, Redis and S3, and this app too):
 
 ```bash
 pnpm install
 pnpm --filter @dovetalk/web dev      # http://localhost:3000
 ```
 
-Against the real backend, the quickest way is Docker: `docker compose --profile app up -d --build` from the repository root starts everything, including this app, on http://localhost:3000. To run only this app against an API you started yourself, see the next section. Use `pnpm --filter @dovetalk/web build` and `start` for a production build, and `pnpm --filter @dovetalk/web test` to run the tests.
+The quickest way to run everything is Docker: `docker compose --profile app up -d --build` from the repository root starts everything, including this app, on http://localhost:3000. To run only this app against an API you started yourself, see the next section. Use `pnpm --filter @dovetalk/web build` and `start` for a production build, and `pnpm --filter @dovetalk/web test` to run the tests.
 
 ## What works
 
@@ -24,7 +21,7 @@ Against the real backend, the quickest way is Docker: `docker compose --profile 
 
 - Send text, emoji, voice messages (record, send, play back with a waveform), photos and files.
 - Message menu: react with emoji, reply (with a quote you can click to jump back), copy text, forward to one or more chats, edit your own messages, delete for me, delete for everyone.
-- Photos open in a viewer with a download link. Files download from the bubble. Photos are scaled down and uploaded first, then sent by id. In demo mode files are capped at 1.5 MB so they fit in browser storage.
+- Photos open in a viewer with a download link. Files download from the bubble. Photos are scaled down and uploaded first, then sent by id. Uploads are capped by the API's limit (10 MB).
 - Messages show right away and are marked "Sending". If sending fails you get Retry and Discard. History loads in pages as you scroll up.
 - A typing indicator and an automatic reply a couple of seconds after you send, with an optional chime.
 
@@ -46,13 +43,13 @@ Against the real backend, the quickest way is Docker: `docker compose --profile 
 
 **Settings and profile**
 
-- Profile name, about line and photo, message sounds, message previews, Enter-to-send, blocked contacts list, and Reset demo data.
+- Profile name, about line and photo, message sounds, message previews, Enter-to-send, and the blocked contacts list.
 - Light and dark mode, following the system by default.
 - Two panes on desktop, and a single pane with a bottom bar on phones.
 
-## Running against the API
+## Pointing it at the API
 
-The browser calls the API through this app, at `/api`, and opens the socket straight on the API. Copy `.env.example` to `.env.local` and set:
+By default the browser calls the API through this app, at `/api`, and opens the socket straight on the API at `http://localhost:3001`; this server reaches the API at the same address. That is the setup `pnpm dev` runs, so no env file is needed. To change it, copy `.env.example` to `.env.local` and set (these are the defaults):
 
 ```bash
 NEXT_PUBLIC_API_URL=/api
@@ -60,7 +57,7 @@ NEXT_PUBLIC_WS_URL=http://localhost:3001   # where the browser opens the socket
 API_PROXY_TARGET=http://localhost:3001     # where this server reaches the API
 ```
 
-Then start the API (and the worker, which makes the bots answer) and run `pnpm --filter @dovetalk/web dev`. The API needs three settings for this setup:
+Start the API (and the worker, which makes the bots answer) and run `pnpm --filter @dovetalk/web dev`. The API needs three settings for this setup:
 
 - `COOKIE_PATH=/api/auth`, so the browser sends the sign-in cookie to `/api/auth/refresh`.
 - `CORS_ORIGINS=http://localhost:3000`, the origin of this app. The socket and the refresh call send an `Origin` header.
@@ -68,9 +65,9 @@ Then start the API (and the worker, which makes the bots answer) and run `pnpm -
 
 Why it is built this way: with the proxy the sign-in cookie belongs to the same site as the page, so browsers that block third-party cookies still send it. The socket cannot use the cookie and does not need to, because it signs in with the access token. See [ADR 0011](../../docs/adr/0011-session-handling-in-the-web-app.md).
 
-**All three variables are read when the app is built**, not when it starts. Change one and rebuild (`next build` or a new Docker build; in Compose they are build arguments of the `web` service). A relative `NEXT_PUBLIC_API_URL` without `API_PROXY_TARGET` stops the build, and without `NEXT_PUBLIC_WS_URL` the app throws when it starts. A full URL such as `NEXT_PUBLIC_API_URL=http://localhost:3001` also works if the API sets `COOKIE_SAMESITE=none` and `COOKIE_SECURE=true`, but browsers may block that cookie as a third party's, so `/api` is the supported setup.
+**All three variables are read when the app is built**, not when it starts. Change one and rebuild (`next build` or a new Docker build; in Compose they are build arguments of the `web` service). With none of them set the defaults above apply. If the API is not at `http://localhost:3001`, set `API_PROXY_TARGET` and `NEXT_PUBLIC_WS_URL` to its address. A full URL such as `NEXT_PUBLIC_API_URL=http://localhost:3001` also works if the API sets `COOKIE_SAMESITE=none` and `COOKIE_SECURE=true`, but browsers may block that cookie as a third party's, so `/api` is the supported setup.
 
-The API's endpoints and socket events are in [`docs/API.md`](../../docs/API.md). The payload types are in `packages/contracts`. The mock server and the HTTP client both implement the `Api` interface, so you can compare them side by side.
+The API's endpoints and socket events are in [`docs/API.md`](../../docs/API.md). The payload types are in `packages/contracts`. The HTTP client in `src/lib/api/http.ts` implements the `Api` interface.
 
 ## Signing in and staying signed in
 
@@ -89,15 +86,12 @@ src/
       http.ts          fetch client for the real REST API (one refresh and retry on a 401)
       socket.ts        socket.io client (refreshes on UNAUTHORIZED, backs off when the server is busy)
       endpoints.ts     Works out the API and socket addresses from the environment
-      mock/            In-browser server: seed data, rules, real-time events, storage
-      conformance/     One behaviour suite that runs against the mock and the real API
-      index.ts         Chooses mock or real from the environment
+      index.ts         Builds the HTTP client and the socket from the environment
     queries/           TanStack Query: keys, queries, mutations (optimistic updates), cache helpers
     realtime/          Applies socket events to the query cache
     stores/            Zustand: session (the in-memory token) and ui (dialogs, toast, typing, connection)
     auth/              The signed-in user (useMe()) and the session manager that restores and renews the sign-in
     files.ts           Resizes photos and avatars before upload
-  test/                Shared test helpers
 e2e/                   Playwright tests that drive real browsers against the whole stack
 ```
 
@@ -105,9 +99,7 @@ Server data lives in TanStack Query. Zustand holds only screen state and the in-
 
 ## Tests
 
-`pnpm --filter @dovetalk/web test` runs Vitest: the HTTP client (including the refresh and retry on a 401), the socket client (reconnect rules), the session manager (single-flight refresh, renewal timers, restore), the mock server (auth, paging, idempotent sends, blocking, pin limit, edit, delete, reactions, forwarding, uploads, real-time events), the socket-event handler, and the mutation hooks (optimistic send, failure and retry, rollback). The behaviour suite in `src/lib/api/conformance` runs against the mock there.
-
-**Conformance against a real API.** With the API and the worker running and `RATE_LIMIT_*` raised (every test signs up its own account): `CONFORMANCE_BASE_URL=http://localhost:3001 pnpm --filter @dovetalk/web test:conformance`.
+`pnpm --filter @dovetalk/web test` runs Vitest: the HTTP client (including the refresh and retry on a 401), the socket client (reconnect rules), the session manager (single-flight refresh, renewal timers, restore), and the address resolution (`endpoints.ts`).
 
 **End-to-end.** Playwright drives Chromium against the whole stack: signing up, staying signed in across a reload, two people chatting live (typing, delivery, a reaction), a bot's reply, profile photo, photo and file messages with download, forwarding, live group changes and the address book. Start the real-mode stack first (`docker compose --profile app up -d --build` from the repository root, which serves this app on http://localhost:3000), then:
 
@@ -116,11 +108,13 @@ pnpm --filter @dovetalk/web exec playwright install chromium
 pnpm --filter @dovetalk/web test:e2e
 ```
 
-Set `E2E_BASE_URL` for another address, and `E2E_CHROMIUM_PATH` to use a Chromium you already have. The API's rate limits must be raised (the Compose file reads `RATE_LIMIT_*` from `.env`; CI sets them to a million). The mock cannot run these tests: they need two real accounts and a worker.
+`e2e/resilience.spec.ts` covers faults in the browser's network (offline, a refused or lost send). `e2e/chaos` kills and restarts services of the stack and is run separately: `E2E_CHAOS=1 pnpm --filter @dovetalk/web test:e2e --project=chaos` (see the root README, "Chaos tests").
+
+Set `E2E_BASE_URL` for another address, and `E2E_CHROMIUM_PATH` to use a Chromium you already have. The API's rate limits must be raised (the Compose file reads `RATE_LIMIT_*` from `.env`; CI sets them to a million). They need two real accounts and a worker.
 
 ## Notes
 
-- In real mode no token is ever written to storage. In mock mode only the mock's data and a "signed in" flag are, in `localStorage`.
+- No token is ever written to storage.
 - Uploads go through the `/api` proxy. Next caps a proxied request body at 10 MiB; the API's limit is 10 MB, and the composer checks it before uploading ([edge case 95](../../docs/edge-cases.md)).
 - In-chat search covers the messages loaded so far. The chat list search matches titles and the latest message.
 - Fonts (Bricolage Grotesque and Figtree) come from npm packages, so no network request is made at build time.

@@ -5,10 +5,8 @@ import { type SyntheticEvent, useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { isMockApi } from "@/lib/api";
 import { errorMessage } from "@/lib/api/errors";
 import { PASSWORD_MAX, PASSWORD_MIN, PROFILE_NAME_MAX } from "@/lib/api/types";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/constants";
 import { useGuestLogin, useLogin, useRegister } from "@/lib/queries/auth";
 import { cn } from "@/lib/utils";
 
@@ -67,9 +65,9 @@ export function LoginForm() {
   const guest = useGuestLogin();
   const [mode, setMode] = useState<Mode>("signin");
   const [fields, setFields] = useState<Fields>({
-    email: isMockApi ? DEMO_EMAIL : "",
+    email: "",
     name: "",
-    password: isMockApi ? DEMO_PASSWORD : "",
+    password: "",
     phone: "",
   });
   const [problem, setProblem] = useState<string | null>(null);
@@ -215,9 +213,8 @@ export function LoginForm() {
           {guest.isPending ? "Setting up the demo…" : "Try the demo"}
         </Button>
         <p className="text-muted-foreground text-center text-xs">
-          {isMockApi
-            ? "Demo mode: the demo account is filled in, and everything is stored in this browser."
-            : "No sign-up. You get a throwaway account with chats to explore. It is deleted after 24 hours."}
+          No sign-up. You get a throwaway account with chats to explore. It is deleted after 24
+          hours.
         </p>
       </div>
     </div>

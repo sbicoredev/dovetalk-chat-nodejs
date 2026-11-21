@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveEndpoints } from "./endpoints";
+import { DEFAULT_API_URL, DEFAULT_WS_URL, resolveEndpoints } from "./endpoints";
 
 describe("resolveEndpoints", () => {
-  it("means the mock when there is no API URL", () => {
-    expect(resolveEndpoints("", "")).toBeNull();
-    expect(resolveEndpoints("  ", "http://ws.test")).toBeNull();
+  it("defaults to the /api proxy and the API's default socket address", () => {
+    expect(resolveEndpoints("", "")).toEqual({ apiUrl: DEFAULT_API_URL, wsUrl: DEFAULT_WS_URL });
+    expect(resolveEndpoints("  ", "  ")).toEqual({
+      apiUrl: DEFAULT_API_URL,
+      wsUrl: DEFAULT_WS_URL,
+    });
+  });
+
+  it("still takes an explicit socket URL when the API URL is left out", () => {
+    expect(resolveEndpoints("", "https://ws.test")).toEqual({
+      apiUrl: DEFAULT_API_URL,
+      wsUrl: "https://ws.test",
+    });
   });
 
   it("takes the socket from the origin of an absolute API URL", () => {
@@ -22,11 +32,11 @@ describe("resolveEndpoints", () => {
     });
   });
 
-  it("needs the socket URL when the API is a path on this site", () => {
+  it("falls back to the default socket address when the API is a path on this site", () => {
     expect(resolveEndpoints("/api", "http://localhost:3001")).toEqual({
       apiUrl: "/api",
       wsUrl: "http://localhost:3001",
     });
-    expect(() => resolveEndpoints("/api", "")).toThrow(/NEXT_PUBLIC_WS_URL/u);
+    expect(resolveEndpoints("/api", "")).toEqual({ apiUrl: "/api", wsUrl: DEFAULT_WS_URL });
   });
 });

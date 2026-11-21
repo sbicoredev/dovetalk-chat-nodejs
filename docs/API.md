@@ -1,13 +1,10 @@
 # Dovetalk API contract
 
-The web app talks to a backend through one interface (`src/lib/api/api.ts`). Two implementations exist:
-
-- **Mock** (`src/lib/api/mock`): runs in the browser with demo data. Used when `NEXT_PUBLIC_API_URL` is empty. It implements the whole interface, including `register`, `guest` and `refresh`. It holds **one account at a time**: `register` and `guest` replace it, and signing in as the demo account brings the demo data back. A flag in its storage stands in for the refresh cookie, so a reload restores the session the way the real API does ([ADR 0011](adr/0011-session-handling-in-the-web-app.md)).
-- **HTTP + socket.io** (`src/lib/api/http.ts`, `socket.ts`): used when `NEXT_PUBLIC_API_URL` is set.
+The web app talks to the backend through one interface (`src/lib/api/api.ts`), implemented over HTTP and socket.io (`src/lib/api/http.ts`, `socket.ts`). It calls the API at `NEXT_PUBLIC_API_URL`, which defaults to `/api`, the web app's own proxy to the API. There is no in-browser mock: the web app always needs the API running. Guest accounts (`POST /auth/guest`) are how someone tries the app without signing up.
 
 All payload types live in `packages/contracts` (`@dovetalk/contracts`), shared by the web app and the backend.
 
-> **Source of truth.** For the server, the generated OpenAPI document at `/docs` is authoritative. When this file and the mock server (`apps/web/src/lib/api/mock/server.ts`, with its tests) disagree, the mock and its tests win. See [edge-cases.md](edge-cases.md) for decisions that differ from the mock.
+> **Source of truth.** For the server, the generated OpenAPI document at `/docs` is authoritative. When this file and the OpenAPI document disagree, the OpenAPI document wins. See [edge-cases.md](edge-cases.md) for decisions made while building the API.
 
 ## Conventions
 
@@ -48,10 +45,6 @@ All payload types live in `packages/contracts` (`@dovetalk/contracts`), shared b
 ### The demo account
 
 `demo@dovetalk.app` with the password `dovetalk123` exists only where `pnpm db:seed` ran with `SEED_DEMO_ACCOUNT=true` ([edge case 31](edge-cases.md)).
-
-### Conformance
-
-The behaviour tests in `apps/web/src/lib/api/conformance/suite.ts` run against the mock on every `pnpm test`, and against a live API with `pnpm --filter @dovetalk/web test:conformance`. The mock still wins when a test and this file disagree. The real API runs every area, 53 of 53 tests (they include register, guest, refresh and logout), provided the worker is running: the `bots` test (the worker's typing and reply) fails with "No reply arrived" without it. Where the real API differs from the mock on purpose ([below](#where-the-real-api-differs-from-the-mock)), the behaviour is documented here and kept out of the shared suite.
 
 ## REST endpoints
 
@@ -129,7 +122,7 @@ A new account (register or guest) gets, in the same transaction as the account i
 
 ### Where the real API differs from the mock
 
-The mock is the spec, so these are the places where the real API was deliberately built differently. None of them is in the shared conformance suite.
+The web prototype used to run on an in-browser mock server, which has since been removed from the repository. It was the spec the API was first built against, so these are the places where the real API was deliberately built differently. They are kept as a record of those decisions.
 
 | Topic                                                   | Mock                                                 | Real API                                                                             |
 | ------------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -162,7 +155,7 @@ The mock is the spec, so these are the places where the real API was deliberatel
 
 ### Bot replies
 
-Writing to a bot is answered by the worker, not by the request: `POST /chats/:id/messages` returns as it always did, and the answer arrives over the socket as `typing` (`isTyping: true`, after about 0.7 s), then `message:new` and `typing` with `isTyping: false` (after about 2.4 s). The real API follows the mock on all of it, and differs in these ways, which are why the behaviour is not asserted more tightly in the shared suite:
+Writing to a bot is answered by the worker, not by the request: `POST /chats/:id/messages` returns as it always did, and the answer arrives over the socket as `typing` (`isTyping: true`, after about 0.7 s), then `message:new` and `typing` with `isTyping: false` (after about 2.4 s). The real API follows the mock on all of it, and differs in these ways:
 
 - **The worker must be running** and use the same `QUEUE_PREFIX` as the API. With `BOT_REPLIES_ENABLED=false` on the API, or no worker, bots stay quiet and nothing else changes.
 - **Who answers.** Only a person's message sets a bot going, never a bot's. A direct chat is answered by its bot, unless you blocked it. A group is answered by one of its bots. The chat must still be on your list when the answer is due. At most one answer waits per chat: messages sent while one is pending get none ([edge case 24](edge-cases.md)).
@@ -288,7 +281,7 @@ If either person has blocked the other, each sees the other as offline, in `GET 
 ## Other notes for the backend
 
 - **CORS**: allow the web app's origin, the `Authorization` header, and (for sockets) the same origin.
-- **Token storage**: the access token stays in memory and is never written to storage. The refresh token lives in the `httpOnly` cookie `dt_refresh`, and the web app sends `credentials: "include"` on every `/auth/*` call. On a page load the app has no token, so it calls `POST /auth/refresh` first. In mock mode a saved flag plays the cookie's part.
+- **Token storage**: the access token stays in memory and is never written to storage. The refresh token lives in the `httpOnly` cookie `dt_refresh`, and the web app sends `credentials: "include"` on every `/auth/*` call. On a page load the app has no token, so it calls `POST /auth/refresh` first.
 - **Cookie behind the web app's proxy**: the web app serves the API under its own `/api` path (a Next rewrite to `API_PROXY_TARGET`), which keeps the cookie first-party. Then the API must run with `COOKIE_PATH=/api/auth`, so the browser sends the cookie to `/api/auth/refresh`, and `TRUST_PROXY=1`, so rate limits see the visitor and not the web server. The socket does not go through the proxy: it connects straight to the API with the access token (`NEXT_PUBLIC_WS_URL`), and the web origin must be in `CORS_ORIGINS`. A request body through the proxy is capped by Next at 10 MiB ([edge case 95](edge-cases.md)).
 - **In-chat search** runs on the messages already loaded in the browser. See [Search](#search).
 - The chat list search matches the chat title and the latest message only.

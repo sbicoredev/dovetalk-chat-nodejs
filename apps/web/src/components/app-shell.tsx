@@ -12,7 +12,6 @@ import { Dialogs } from "@/components/dialogs";
 import { Rail, type Section } from "@/components/rail";
 import { StatusViewer } from "@/components/status-viewer";
 import { ToastRegion } from "@/components/toast-region";
-import { isMockApi } from "@/lib/api";
 import { useMe } from "@/lib/auth/me";
 import { useRealtimeSync } from "@/lib/realtime/use-realtime-sync";
 import { useUi } from "@/lib/stores/ui";
@@ -20,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 function ConnectionBanner() {
   const connection = useUi((s) => s.connection);
-  if (isMockApi || connection === "connected") {
+  if (connection === "connected") {
     return null;
   }
   return (

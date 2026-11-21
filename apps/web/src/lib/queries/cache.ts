@@ -1,6 +1,6 @@
 import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 
-import type { ChatDto, MessageDto, SendMessageInput } from "@/lib/api/types";
+import type { ChatDto, MessageDto, ReplyPreview, SendMessageInput } from "@/lib/api/types";
 
 import { keys } from "./keys";
 
@@ -31,6 +31,66 @@ export function flattenMessages(
     .slice()
     .reverse()
     .flatMap((page) => page.items);
+}
+
+/**
+ * Puts the messages that exist only on this screen back into a freshly fetched newest page.
+ *
+ * A message still being sent, or one that failed to send, is in the cache and nowhere else, so
+ * a refetch (after a dropped connection comes back, say) would delete it together with its
+ * Retry button. A message the server already has, matched by `clientId`, is not put back: the
+ * server's copy is the one to show.
+ */
+export function withUnsent(
+  fresh: ClientMessagePage,
+  cached: InfiniteData<ClientMessagePage, unknown> | undefined,
+): ClientMessagePage {
+  const newest = cached?.pages[0]?.items ?? [];
+  const known = new Set(fresh.items.map((m) => m.clientId).filter((id) => id !== null));
+  const unsent = newest.filter(
+    (m) => (m.pending || m.failed) && !(m.clientId && known.has(m.clientId)),
+  );
+  return unsent.length === 0 ? fresh : { ...fresh, items: [...fresh.items, ...unsent] };
+}
+
+/**
+ * Marks a message that is still waiting to be sent as failed. A copy the server has already
+ * confirmed (its announcement can arrive before the failure of the request that sent it) is left
+ * alone: it was delivered, and has nothing left to retry.
+ */
+export function markSendFailed(qc: QueryClient, chatId: string, clientId: string) {
+  mapMessages(qc, chatId, (m) =>
+    m.clientId === clientId && m.pending ? { ...m, pending: false, failed: true } : m,
+  );
+}
+
+/**
+ * What a reply shows of the message it answers, as the API builds it: nothing once the original
+ * is deleted, otherwise its text, or the file name for a picture or file without a caption.
+ */
+export function previewOf(message: MessageDto): ReplyPreview {
+  return {
+    id: message.id,
+    senderId: message.senderId,
+    kind: message.kind,
+    text: message.deleted ? null : (message.text ?? message.attachment?.name ?? null),
+    deleted: message.deleted,
+  };
+}
+
+/**
+ * Brings the quote inside every loaded reply up to date after `message` was edited or deleted.
+ * A reply carries its own copy of what it quotes, and the server sends only the changed message,
+ * so without this a quote keeps showing text that was edited, or deleted for everyone, until the
+ * next reload.
+ */
+export function refreshReplyPreviews(qc: QueryClient, message: MessageDto) {
+  const refresh = <T extends MessageDto>(m: T): T =>
+    m.replyTo?.id === message.id ? { ...m, replyTo: previewOf(message) } : m;
+  mapMessages(qc, message.chatId, refresh);
+  patchChat(qc, message.chatId, (c) =>
+    c.lastMessage ? { ...c, lastMessage: refresh(c.lastMessage) } : c,
+  );
 }
 
 /** Changes or removes (by returning null) each loaded message of a chat. */

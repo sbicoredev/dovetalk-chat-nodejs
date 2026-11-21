@@ -27,7 +27,6 @@ body:
         - docker compose --profile app
         - docker compose --profile scale
         - Locally with pnpm
-        - Web app on the mock server
     validations:
       required: true
   - type: input

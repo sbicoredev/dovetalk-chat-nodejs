@@ -26,8 +26,8 @@ import type {
 } from "./types";
 
 /**
- * Everything the app asks of a backend. There are two implementations:
- * `createHttpApi` (talks to your Nest server) and `createMockApi` (runs in the browser).
+ * Everything the app asks of the backend. `createHttpApi` implements it over HTTP, against the
+ * Nest server.
  */
 export interface Api {
   auth: {
@@ -93,7 +93,7 @@ export interface UploadMeta {
   width?: number | null;
 }
 
-/** The live connection to the backend (socket.io, or an in-browser stand-in). */
+/** The live connection to the backend (socket.io). */
 export interface RealtimeClient {
   connect: () => void;
   disconnect: () => void;

@@ -27,7 +27,9 @@ import {
   lastLoadedMessage,
   type MessagesData,
   mapMessages,
+  markSendFailed,
   patchChat,
+  refreshReplyPreviews,
   restoreChat,
   snapshotChat,
   toggleReactionIn,
@@ -328,10 +330,7 @@ export function useSendMessage() {
       appendMessage(qc, message);
       patchChat(qc, chatId, (c) => ({ ...c, lastMessage: message }));
     },
-    onError: (_error, { chatId, input }) =>
-      mapMessages(qc, chatId, (m) =>
-        m.clientId === input.clientId ? { ...m, pending: false, failed: true } : m,
-      ),
+    onError: (_error, { chatId, input }) => markSendFailed(qc, chatId, input.clientId),
   });
 }
 
@@ -355,10 +354,20 @@ export function useEditMessage() {
         text: text.trim() || null,
         edited: true,
       });
-      mapMessages(qc, chatId, (m) => (m.id === messageId ? edit(m) : m));
+      let edited: ClientMessage | undefined;
+      mapMessages(qc, chatId, (m) => {
+        if (m.id !== messageId) {
+          return m;
+        }
+        edited = edit(m);
+        return edited;
+      });
       patchChat(qc, chatId, (c) =>
         c.lastMessage?.id === messageId ? { ...c, lastMessage: edit(c.lastMessage) } : c,
       );
+      if (edited) {
+        refreshReplyPreviews(qc, edited);
+      }
       return { snapshot };
     },
     onError: (_error, { chatId }, context) => {
@@ -371,6 +380,7 @@ export function useEditMessage() {
       patchChat(qc, chatId, (c) =>
         c.lastMessage?.id === message.id ? { ...c, lastMessage: message } : c,
       );
+      refreshReplyPreviews(qc, message);
     },
   });
 }
@@ -392,10 +402,20 @@ export function useDeleteMessage() {
             : c,
         );
       } else {
-        mapMessages(qc, chatId, (m) => (m.id === messageId ? asDeleted(m) : m));
+        let deleted: ClientMessage | undefined;
+        mapMessages(qc, chatId, (m) => {
+          if (m.id !== messageId) {
+            return m;
+          }
+          deleted = asDeleted(m);
+          return deleted;
+        });
         patchChat(qc, chatId, (c) =>
           c.lastMessage?.id === messageId ? { ...c, lastMessage: asDeleted(c.lastMessage) } : c,
         );
+        if (deleted) {
+          refreshReplyPreviews(qc, deleted);
+        }
       }
       return { snapshot };
     },

@@ -112,6 +112,27 @@ export async function createGroup(
   return ((await chat.json()) as { id: string }).id;
 }
 
+/** Types a message into the open chat and sends it, the way a person does. */
+export async function sendFromUi(page: Page, text: string): Promise<void> {
+  await page.getByLabel("Message", { exact: true }).fill(text);
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(page.getByRole("main").getByText(text, { exact: true })).toBeVisible();
+}
+
+/** The row of one message in the open chat, found by its text. */
+export function messageRow(page: Page, text: string) {
+  return page.getByRole("main").locator('[id^="msg-"]').filter({ hasText: text });
+}
+
+/** Opens the "Message actions" menu of the message with this text and picks an item. */
+export async function messageAction(page: Page, text: string, item: string | RegExp) {
+  // `.first()`: a later reply may quote this text, and the original comes first in the list.
+  const row = messageRow(page, text).first();
+  await row.hover();
+  await row.getByRole("button", { name: "Message actions" }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+
 function pngChunk(type: string, data: Buffer): Buffer {
   const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
   const length = Buffer.alloc(4);

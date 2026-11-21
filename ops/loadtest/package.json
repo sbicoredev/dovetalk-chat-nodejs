@@ -9,8 +9,10 @@
     "provision": "node src/provision.ts",
     "fanout": "node src/ws-fanout.ts",
     "lb": "node native/lb.ts",
+    "load": "bash run.sh",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/*.test.ts"
+    "test": "node --test src/*.test.ts",
+    "test:unit": "node --test src/*.test.ts"
   },
   "dependencies": {
     "@dovetalk/contracts": "workspace:*",

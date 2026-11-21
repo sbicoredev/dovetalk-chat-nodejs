@@ -15,7 +15,7 @@ const MAX_TIMER_MS = 2_147_483_647;
 /** Where earlier versions kept the access token. It is removed, so an old copy cannot linger. */
 const LEGACY_TOKEN_KEY = "dovetalk:token";
 
-/** When a JWT stops working, in epoch milliseconds, or null if it is not a JWT (the mock's are not). */
+/** When a JWT stops working, in epoch milliseconds, or null if it is not a JWT. */
 export function tokenExpiry(token: string): number | null {
   try {
     const [, payload = ""] = token.split(".");

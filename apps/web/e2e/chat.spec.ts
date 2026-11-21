@@ -7,6 +7,7 @@ const ANY_LOGIN_URL = /\/login/u;
 const SEEDED_CHAT = /Amara|Priya|Marcus/u;
 const PRIYA = /Priya Anand/u;
 const IS_TYPING = /is typing/u;
+const CONTACTS_URL = /\/contacts$/u;
 const ONE_THUMBS_UP = /^👍 from 1 person/u;
 
 test.describe("accounts", () => {
@@ -168,6 +169,9 @@ test.describe("address book", () => {
     await bobPage.getByRole("button", { name: "Delete contact" }).click();
     await bobPage.getByRole("button", { name: "Delete contact" }).last().click();
     await expect(carolLink).toHaveCount(0);
+    // The app leaves the contact's page once the delete is done. Reloading before that would
+    // reload the deleted contact's page itself, which still shows her.
+    await expect(bobPage).toHaveURL(CONTACTS_URL);
     await bobPage.reload();
     await expect(bobPage.getByRole("heading", { name: "Contacts" })).toBeVisible();
     // The seeded contacts are still there, so the list has loaded; Carol and Alice are not in it.

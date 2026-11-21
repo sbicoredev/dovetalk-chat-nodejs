@@ -5,6 +5,10 @@ import { defineConfig } from "@playwright/test";
  * storage). Start it first with `docker compose --profile app up -d --build`, then run
  * `pnpm --filter @dovetalk/web test:e2e`. The web app must be the real-API build, which the
  * Compose `web` service is.
+ *
+ * The `chaos` project kills and restarts services of the stack (API, worker, Postgres, Redis,
+ * storage) under live users, so it is left out unless asked for, and run on its own:
+ * `E2E_CHAOS=1 pnpm --filter @dovetalk/web test:e2e --project=chaos`. See e2e/chaos/control.ts.
  */
 export default defineConfig({
   testDir: "./e2e",
@@ -23,5 +27,18 @@ export default defineConfig({
       ? { executablePath: process.env.E2E_CHROMIUM_PATH }
       : {},
   },
-  projects: [{ name: "chromium", use: { browserName: "chromium" } }],
+  projects: [
+    { name: "chromium", testIgnore: "chaos/**", use: { browserName: "chromium" } },
+    ...(process.env.E2E_CHAOS
+      ? [
+          {
+            name: "chaos",
+            testMatch: "chaos/**/*.spec.ts",
+            // Restarting a service takes a while, and a test may do it twice.
+            timeout: 240_000,
+            use: { browserName: "chromium" as const },
+          },
+        ]
+      : []),
+  ],
 });

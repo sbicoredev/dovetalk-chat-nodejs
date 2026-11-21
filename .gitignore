@@ -12,3 +12,4 @@ next-env.d.ts
 .turbo
 *.log
 .loadtest/
+ops/loadtest/fixture.json

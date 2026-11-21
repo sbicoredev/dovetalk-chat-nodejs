@@ -1,6 +1,6 @@
 # 0007. One conformance suite for both backends
 
-- Status: accepted
+- Status: superseded. The conformance suite was deleted on 2026-11-19.
 - Date: 2026-11-13
 
 ## Context

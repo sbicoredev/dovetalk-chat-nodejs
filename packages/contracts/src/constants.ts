@@ -43,7 +43,7 @@ export const PASSWORD_MIN = 8;
 /** Long enough for any passphrase, short enough that hashing one cannot be used to tie up the CPU. */
 export const PASSWORD_MAX = 128;
 export const EMAIL_MAX = 254;
-/** The about text new accounts start with. Matches the mock server. */
+/** The about text new accounts start with. */
 export const DEFAULT_ABOUT = "Hey there, I am using Dovetalk.";
 /** Guest accounts get a generated address on this reserved (RFC 6761) domain. They cannot sign in with it. */
 export const GUEST_EMAIL_DOMAIN = "guest.dovetalk.invalid";

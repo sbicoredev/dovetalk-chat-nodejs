@@ -2,9 +2,8 @@ import { must } from "../invariant.js";
 import { seededRandom } from "./waveform.js";
 
 /**
- * What a new account starts with, written as data. It is a port of `createSeed` in
- * `apps/web/src/lib/api/mock/seed.ts`, so the real API opens on the same conversations the
- * prototype did. People are named by their prototype key (`c1` to `c14`); `planOnboarding`
+ * What a new account starts with, written as data. It began as a port of the web prototype's
+ * in-browser seed (since removed), so the API opens on the same conversations the prototype did. People are named by their prototype key (`c1` to `c14`); `planOnboarding`
  * turns the keys into real ids.
  *
  * It seeds contacts, chats, messages, the reactions on them and the statuses.

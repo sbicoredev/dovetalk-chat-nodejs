@@ -131,8 +131,8 @@
       // - The rules below are off, not fixed, for the same reason: each one asks for a rewrite of
       //   working prototype code that is due a rewrite. Turn them back on when the UI is rebuilt.
       //   noForEach, useIterableCallbackReturn, noAssignInExpressions, noReturnAssign:
-      //     forEach with arrow callbacks, and one-line `x = y` callbacks in the mock server,
-      //     the socket, the realtime sync, the UI store and test setup.
+      //     forEach with arrow callbacks, and one-line `x = y` callbacks in the
+      //     socket, the realtime sync, the UI store and test setup.
       //   noUnnecessaryConditions: defensive checks on values the types say are always set;
       //     removing them means re-checking the API types.
       //   noArrayIndexKey: fixed-length decorative lists (skeleton rows, waveform bars).
@@ -140,9 +140,6 @@
       //     rules about code that is due a rewrite.
       //   useBaseline: CSS (scrollbar-width, scrollbar-color, ::selection) whose browser support
       //     the prototype accepts.
-      //   useAwait, noEmptyBlockStatements, noConditionalExpect: the conformance harnesses
-      //     implement an async interface with no await, and the shared suite asserts inside
-      //     branches that depend on the backend under test.
       "includes": ["apps/web/**"],
       "linter": {
         "rules": {
@@ -178,12 +175,7 @@
       //   for throwaway patterns inside assertions.
       // - useExpect: supertest asserts with `.expect(status)`, which the rule cannot see.
       // - noShadow: test callbacks reuse short names (a, b, user) from the enclosing test.
-      "includes": [
-        "**/*.test.{ts,tsx}",
-        "**/test/**",
-        "apps/web/src/lib/api/conformance/**",
-        "packages/testkit/**"
-      ],
+      "includes": ["**/*.test.{ts,tsx}", "**/test/**", "packages/testkit/**"],
       "linter": {
         "rules": {
           "style": { "noNonNullAssertion": "off", "useNamedCaptureGroup": "off" },

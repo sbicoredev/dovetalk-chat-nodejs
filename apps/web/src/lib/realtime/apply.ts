@@ -12,6 +12,7 @@ import {
   appendMessage,
   mapMessages,
   patchChat,
+  refreshReplyPreviews,
   updateChats,
   upsertChat,
 } from "@/lib/queries/cache";
@@ -77,6 +78,8 @@ export function applyServerEvent(
       patchChat(qc, message.chatId, (c) =>
         c.lastMessage?.id === message.id ? { ...c, lastMessage: message } : c,
       );
+      // Replies that quote it carry their own copy of the text.
+      refreshReplyPreviews(qc, message);
       break;
     }
 

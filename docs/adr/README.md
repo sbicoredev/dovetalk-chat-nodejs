@@ -12,7 +12,7 @@ old records are not rewritten.
 | [0004](0004-bullmq-over-rabbitmq.md)                   | BullMQ over RabbitMQ                                          |
 | [0005](0005-dependency-policy.md)                      | Dependency policy and the recorded exceptions                 |
 | [0006](0006-esm-and-internal-package-builds.md)        | ESM and how the internal packages are built                   |
-| [0007](0007-one-conformance-suite-for-both-backends.md) | One conformance suite for the mock and the real API          |
+| [0007](0007-one-conformance-suite-for-both-backends.md) | One conformance suite for both backends (superseded: deleted) |
 | [0008](0008-biome-over-eslint-prettier.md)             | Biome (through Ultracite) over ESLint and Prettier            |
 | [0009](0009-realtime-delivery-and-presence.md)         | Realtime delivery across instances, and presence in Redis     |
 | [0010](0010-job-design-and-cleanup.md)                 | Job design and the cleanup rules                              |

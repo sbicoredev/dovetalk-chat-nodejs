@@ -1,13 +1,13 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { useApi } from "@/lib/api/context";
 import type { ContactDto } from "@/lib/api/types";
 import { MESSAGE_PAGE_SIZE } from "@/lib/constants";
 
-import { type ClientMessagePage, flattenMessages } from "./cache";
+import { type ClientMessagePage, flattenMessages, withUnsent } from "./cache";
 import { keys } from "./keys";
 
 export function useContacts() {
@@ -41,10 +41,17 @@ export function useChat(chatId: string) {
  */
 export function useMessages(chatId: string) {
   const api = useApi();
+  const qc = useQueryClient();
   const query = useInfiniteQuery({
     queryKey: keys.messages(chatId),
-    queryFn: ({ pageParam }): Promise<ClientMessagePage> =>
-      api.chats.messages(chatId, { before: pageParam, limit: MESSAGE_PAGE_SIZE }),
+    queryFn: async ({ pageParam }): Promise<ClientMessagePage> => {
+      const page: ClientMessagePage = await api.chats.messages(chatId, {
+        before: pageParam,
+        limit: MESSAGE_PAGE_SIZE,
+      });
+      // Only the newest page (no cursor) has room for messages that are not on the server yet.
+      return pageParam === null ? withUnsent(page, qc.getQueryData(keys.messages(chatId))) : page;
+    },
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor,
     staleTime: 60_000,

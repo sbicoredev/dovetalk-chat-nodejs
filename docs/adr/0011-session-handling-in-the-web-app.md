@@ -1,7 +1,13 @@
 # 0011. Session handling in the web app
 
-- Status: accepted
+- Status: accepted, amended 2026-11-19
 - Date: 2026-11-15
+
+> **Amendment (2026-11-19).** The in-browser mock server was removed, so the paragraphs below about the mock
+> (its one account, its stand-in for the cookie, tokens that are not JWTs) no longer apply. The web app now
+> always uses the real API, and `NEXT_PUBLIC_API_URL` defaults to `/api` with the socket at
+> `http://localhost:3001` and the proxy target `http://localhost:3001`, so a missing variable no longer stops
+> the build or the app. The rest of this record stands.
 
 ## Context
 

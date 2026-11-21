@@ -1,236 +1,400 @@
-import { QueryClient } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { createSeed, ME_ID } from "@/lib/api/mock/seed";
-import type { ChatDto, ContactDto, MessageDto } from "@/lib/api/types";
-import type { MessagesData } from "@/lib/queries/cache";
+import type { ChatDto, ContactDto, StatusDto } from "@/lib/api/types";
+import { SYSTEM_SENDER } from "@/lib/api/types";
 import { keys } from "@/lib/queries/keys";
+import { applyServerEvent, type ServerEventMessage } from "@/lib/realtime/apply";
+import {
+  chat,
+  contact,
+  loadedMessages,
+  ME,
+  message,
+  newClient,
+  pagesOf,
+  seedMessages,
+  status,
+} from "@/lib/testing/fixtures";
 
-import { applyServerEvent } from "./apply";
+const idle = { activeChatId: null, meId: ME };
+const viewing = (chatId: string) => ({ activeChatId: chatId, meId: ME });
 
-const NOW = 1_700_000_000_000;
-
-function message(over: Partial<MessageDto> = {}): MessageDto {
-  return {
-    id: "m-new",
-    chatId: "chat-a",
-    clientId: null,
-    senderId: "c1",
-    kind: "text",
-    text: "hello",
-    duration: null,
-    bars: null,
-    attachment: null,
-    createdAt: NOW,
-    replyTo: null,
-    reactions: {},
-    edited: false,
-    deleted: false,
-    forwarded: false,
-    ...over,
-  };
+function chatsOf(qc: ReturnType<typeof newClient>) {
+  return qc.getQueryData<ChatDto[]>(keys.chats);
 }
 
-function chat(over: Partial<ChatDto> = {}): ChatDto {
-  return {
-    id: "chat-a",
-    type: "direct",
-    name: null,
-    hue: 10,
-    memberIds: ["c1"],
-    unread: 0,
-    archived: false,
-    pinned: false,
-    muted: false,
-    createdAt: NOW - 1000,
-    lastMessage: message({ id: "m-old", createdAt: NOW - 500 }),
-    ...over,
-  };
-}
-
-let qc: QueryClient;
-const ctx = { meId: ME_ID, activeChatId: null as string | null };
-
-const messagesOf = (id = "chat-a") =>
-  qc.getQueryData<MessagesData>(keys.messages(id))!.pages.flatMap((p) => p.items.map((m) => m.id));
-
-beforeEach(() => {
-  qc = new QueryClient();
-  qc.setQueryData(keys.chats, [chat()]);
-  qc.setQueryData<MessagesData>(keys.messages("chat-a"), {
-    pages: [{ items: [message({ id: "m-old", createdAt: NOW - 500 })], nextCursor: null }],
-    pageParams: [null],
+describe("message:new", () => {
+  const event = (over = {}): ServerEventMessage => ({
+    event: "message:new",
+    payload: { message: message(over) },
   });
-  void createSeed;
+
+  it("appends to a chat whose messages are loaded", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat()]);
+    seedMessages(qc, "chat1", pagesOf([message({ id: "m0", createdAt: 500 })]));
+    applyServerEvent(qc, event({ id: "m1" }), idle);
+    expect(loadedMessages(qc, "chat1").map((m) => m.id)).toEqual(["m0", "m1"]);
+  });
+
+  it("is harmless when the same event arrives twice", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat()]);
+    seedMessages(qc, "chat1", pagesOf([message({ id: "m0" })]));
+    applyServerEvent(qc, event({ id: "m1" }), idle);
+    applyServerEvent(qc, event({ id: "m1" }), idle);
+    expect(loadedMessages(qc, "chat1")).toHaveLength(2);
+  });
+
+  it("matches the sender's own optimistic copy by clientId", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat()]);
+    seedMessages(
+      qc,
+      "chat1",
+      pagesOf([message({ id: "tmp", clientId: "k", pending: true, senderId: ME })]),
+    );
+    applyServerEvent(qc, event({ id: "real", clientId: "k", senderId: ME }), idle);
+    expect(loadedMessages(qc, "chat1").map((m) => m.id)).toEqual(["real"]);
+  });
+
+  it("becomes the chat's last message when it is newer", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ lastMessage: message({ id: "old", createdAt: 100 }) })]);
+    applyServerEvent(qc, event({ id: "m1", createdAt: 200 }), idle);
+    expect(chatsOf(qc)?.[0]?.lastMessage?.id).toBe("m1");
+  });
+
+  it("does not replace the last message with an older one that arrives late", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ lastMessage: message({ id: "newer", createdAt: 300 }) })]);
+    applyServerEvent(qc, event({ id: "late", createdAt: 200 }), idle);
+    expect(chatsOf(qc)?.[0]?.lastMessage?.id).toBe("newer");
+  });
+
+  it("refetches the chat list when the message belongs to a chat it does not have", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ id: "other" })]);
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    applyServerEvent(qc, event({ chatId: "unknown" }), idle);
+    expect(spy).toHaveBeenCalledWith({ queryKey: keys.chats });
+  });
+
+  it("does not refetch when the chat list was never loaded", () => {
+    const qc = newClient();
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    applyServerEvent(qc, event(), idle);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("chimes for someone else's message in a chat that is not muted", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat()]);
+    expect(applyServerEvent(qc, event(), idle)).toEqual([{ type: "chime" }]);
+  });
+
+  it("is silent for my own messages (from another device) and for system messages", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat()]);
+    expect(applyServerEvent(qc, event({ senderId: ME }), idle)).toEqual([]);
+    expect(applyServerEvent(qc, event({ senderId: SYSTEM_SENDER }), idle)).toEqual([]);
+  });
+
+  it("is silent in a muted chat, but still shows the message", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ muted: true })]);
+    seedMessages(qc, "chat1", pagesOf([message({ id: "m0" })]));
+    expect(applyServerEvent(qc, event({ id: "m1" }), idle)).toEqual([]);
+    expect(loadedMessages(qc, "chat1")).toHaveLength(2);
+  });
+
+  it("marks the chat read when the person is looking at it", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ unread: 4 })]);
+    const effects = applyServerEvent(qc, event(), viewing("chat1"));
+    expect(effects).toEqual([{ type: "chime" }, { type: "markRead", chatId: "chat1" }]);
+    expect(chatsOf(qc)?.[0]?.unread).toBe(0);
+  });
+
+  it("leaves the unread count alone when the person is in another chat", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ unread: 4 })]);
+    const effects = applyServerEvent(qc, event(), viewing("elsewhere"));
+    expect(effects).toEqual([{ type: "chime" }]);
+    expect(chatsOf(qc)?.[0]?.unread).toBe(4);
+  });
 });
 
-describe("applyServerEvent", () => {
-  it("adds a new message, updates the chat and asks for a chime", () => {
-    const effects = applyServerEvent(
-      qc,
-      { event: "message:new", payload: { message: message() } },
-      ctx,
-    );
-    expect(messagesOf()).toEqual(["m-old", "m-new"]);
-    expect(qc.getQueryData<ChatDto[]>(keys.chats)![0].lastMessage?.id).toBe("m-new");
-    expect(effects).toContainEqual({ type: "chime" });
+describe("message:updated", () => {
+  const event = (over = {}): ServerEventMessage => ({
+    event: "message:updated",
+    payload: { message: message({ id: "m1", ...over }) },
   });
 
-  it("is harmless when the same message arrives twice", () => {
-    const ev = { event: "message:new" as const, payload: { message: message() } };
-    applyServerEvent(qc, ev, ctx);
-    applyServerEvent(qc, ev, ctx);
-    expect(messagesOf()).toEqual(["m-old", "m-new"]);
+  it("replaces the message in the loaded pages and nothing else", () => {
+    const qc = newClient();
+    seedMessages(qc, "chat1", pagesOf([message({ id: "m0" }), message({ id: "m1", text: "old" })]));
+    applyServerEvent(qc, event({ text: "new", edited: true }), idle);
+    const [first, second] = loadedMessages(qc, "chat1");
+    expect(first?.text).toBe("hello");
+    expect(second).toMatchObject({ text: "new", edited: true });
   });
 
-  it("replaces an optimistic message that has the same clientId", () => {
-    qc.setQueryData<MessagesData>(keys.messages("chat-a"), {
-      pages: [
-        {
-          items: [
-            { ...message({ id: "pending-k1", senderId: ME_ID, clientId: "k1" }), pending: true },
-          ],
-          nextCursor: null,
-        },
-      ],
-      pageParams: [null],
-    });
-    applyServerEvent(
-      qc,
-      {
-        event: "message:new",
-        payload: { message: message({ id: "real", senderId: ME_ID, clientId: "k1" }) },
-      },
-      ctx,
-    );
-    expect(messagesOf()).toEqual(["real"]);
-  });
-
-  it("stays quiet for my own messages and muted chats", () => {
-    expect(
-      applyServerEvent(
-        qc,
-        { event: "message:new", payload: { message: message({ senderId: ME_ID }) } },
-        ctx,
-      ),
-    ).toEqual([]);
-    qc.setQueryData(keys.chats, [chat({ muted: true })]);
-    expect(
-      applyServerEvent(
-        qc,
-        { event: "message:new", payload: { message: message({ id: "m2" }) } },
-        ctx,
-      ),
-    ).toEqual([]);
-  });
-
-  it("marks the open chat read instead of leaving it unread", () => {
-    const effects = applyServerEvent(
-      qc,
-      { event: "message:new", payload: { message: message() } },
-      { ...ctx, activeChatId: "chat-a" },
-    );
-    expect(effects).toContainEqual({ type: "markRead", chatId: "chat-a" });
-    expect(qc.getQueryData<ChatDto[]>(keys.chats)![0].unread).toBe(0);
-  });
-
-  it("refetches the chat list for a chat it doesn't know", () => {
-    qc.setQueryData(keys.chats, []);
-    applyServerEvent(
-      qc,
-      { event: "message:new", payload: { message: message({ chatId: "chat-zzz" }) } },
-      ctx,
-    );
-    expect(qc.getQueryState(keys.chats)?.isInvalidated).toBe(true);
-  });
-
-  it("adds a chat it has never seen when the server says it changed", () => {
-    // A group someone else made with me in it: it is in no list the page has loaded yet.
-    const group = chat({ id: "chat-new", type: "group", name: "Hikers", memberIds: ["c1", "c2"] });
-    const effects = applyServerEvent(qc, { event: "chat:updated", payload: { chat: group } }, ctx);
-    const chats = qc.getQueryData<ChatDto[]>(keys.chats)!;
-    expect(chats.map((c) => c.id)).toEqual(["chat-new", "chat-a"]);
-    expect(effects).toEqual([]);
-  });
-
-  it("replaces a known chat with the new version, for example after a rename or new members", () => {
-    const renamed = chat({ id: "chat-a", type: "group", name: "Renamed", memberIds: ["c1", "c2"] });
-    applyServerEvent(qc, { event: "chat:updated", payload: { chat: renamed } }, ctx);
-    const chats = qc.getQueryData<ChatDto[]>(keys.chats)!;
-    expect(chats).toHaveLength(1);
-    expect(chats[0]).toMatchObject({ name: "Renamed", memberIds: ["c1", "c2"] });
-  });
-
-  it("does not leave the open chat unread when the server sends it with unread messages", () => {
-    const effects = applyServerEvent(
-      qc,
-      { event: "chat:updated", payload: { chat: chat({ unread: 3 }) } },
-      { ...ctx, activeChatId: "chat-a" },
-    );
-    expect(effects).toContainEqual({ type: "markRead", chatId: "chat-a" });
-    expect(qc.getQueryData<ChatDto[]>(keys.chats)![0].unread).toBe(0);
-  });
-
-  it("applies message updates in the list and in the chat preview", () => {
-    applyServerEvent(
-      qc,
-      {
-        event: "message:updated",
-        payload: {
-          message: message({ id: "m-old", text: "edited", edited: true, createdAt: NOW - 500 }),
-        },
-      },
-      ctx,
-    );
-    const [loaded] = qc.getQueryData<MessagesData>(keys.messages("chat-a"))!.pages[0].items;
-    expect(loaded).toMatchObject({ text: "edited", edited: true });
-    expect(qc.getQueryData<ChatDto[]>(keys.chats)![0].lastMessage?.text).toBe("edited");
-  });
-
-  it("removes a chat and its messages", () => {
-    applyServerEvent(qc, { event: "chat:removed", payload: { chatId: "chat-a" } }, ctx);
-    expect(qc.getQueryData<ChatDto[]>(keys.chats)).toEqual([]);
-    expect(qc.getQueryData(keys.messages("chat-a"))).toBeUndefined();
-  });
-
-  it("turns typing events into effects", () => {
-    expect(
-      applyServerEvent(
-        qc,
-        {
-          event: "typing",
-          payload: { chatId: "chat-a", contactId: "c1", name: "Imogen", isTyping: true },
-        },
-        ctx,
-      ),
-    ).toEqual([{ type: "typing", chatId: "chat-a", name: "Imogen" }]);
-    expect(
-      applyServerEvent(
-        qc,
-        {
-          event: "typing",
-          payload: { chatId: "chat-a", contactId: "c1", name: "Imogen", isTyping: false },
-        },
-        ctx,
-      ),
-    ).toEqual([{ type: "typing", chatId: "chat-a", name: null }]);
-  });
-
-  it("updates presence", () => {
-    qc.setQueryData<ContactDto[]>(keys.contacts, [
-      {
-        id: "c1",
-        name: "A",
-        phone: "1",
-        about: "",
-        hue: 1,
-        online: false,
-        blocked: false,
-        avatarUrl: null,
-        saved: true,
-      },
+  it("updates the chat's last message only when it is that message", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [
+      chat({ id: "chat1", lastMessage: message({ id: "m1", text: "old" }) }),
     ]);
-    applyServerEvent(qc, { event: "presence", payload: { contactId: "c1", online: true } }, ctx);
-    expect(qc.getQueryData<ContactDto[]>(keys.contacts)![0].online).toBe(true);
+    applyServerEvent(qc, event({ text: "new" }), idle);
+    expect(chatsOf(qc)?.[0]?.lastMessage?.text).toBe("new");
+
+    applyServerEvent(qc, event({ id: "other", text: "unrelated" }), idle);
+    expect(chatsOf(qc)?.[0]?.lastMessage?.text).toBe("new");
+  });
+
+  it("shows a deleted message as deleted", () => {
+    const qc = newClient();
+    seedMessages(qc, "chat1", pagesOf([message({ id: "m1", text: "secret" })]));
+    applyServerEvent(qc, event({ deleted: true, text: null }), idle);
+    expect(loadedMessages(qc, "chat1")[0]).toMatchObject({ deleted: true, text: null });
+  });
+
+  it("makes no sound and asks for nothing", () => {
+    const qc = newClient();
+    expect(applyServerEvent(qc, event(), idle)).toEqual([]);
+  });
+
+  // A reply carries its own copy of the text it quotes, and the server sends only the changed
+  // message, so the client brings the quotes up to date itself.
+  describe("replies already on screen", () => {
+    const reply = () =>
+      message({
+        id: "r1",
+        senderId: "bob",
+        text: "works for me",
+        replyTo: { id: "m1", senderId: ME, kind: "text", text: "meet at 5pm", deleted: false },
+      });
+
+    it("stop quoting text that was deleted for everyone", () => {
+      const qc = newClient();
+      seedMessages(
+        qc,
+        "chat1",
+        pagesOf([message({ id: "m1", senderId: ME, text: "meet at 5pm" }), reply()]),
+      );
+      applyServerEvent(qc, event({ senderId: ME, deleted: true, text: null }), idle);
+      expect(loadedMessages(qc, "chat1")[1]?.replyTo).toMatchObject({ deleted: true, text: null });
+    });
+
+    it("quote the new text after an edit", () => {
+      const qc = newClient();
+      seedMessages(
+        qc,
+        "chat1",
+        pagesOf([message({ id: "m1", senderId: ME, text: "meet at 5pm" }), reply()]),
+      );
+      applyServerEvent(qc, event({ senderId: ME, text: "meet at 6pm", edited: true }), idle);
+      expect(loadedMessages(qc, "chat1")[1]?.replyTo?.text).toBe("meet at 6pm");
+    });
+
+    it("quote a picture's file name when its caption is deleted by an edit", () => {
+      const qc = newClient();
+      const picture = message({
+        id: "m1",
+        senderId: ME,
+        kind: "image",
+        text: "caption",
+        attachment: { id: "f", name: "sunset.jpg" } as never,
+      });
+      seedMessages(qc, "chat1", pagesOf([picture, reply()]));
+      applyServerEvent(
+        qc,
+        event({
+          senderId: ME,
+          kind: "image",
+          text: null,
+          edited: true,
+          attachment: { id: "f", name: "sunset.jpg" } as never,
+        }),
+        idle,
+      );
+      expect(loadedMessages(qc, "chat1")[1]?.replyTo).toMatchObject({
+        kind: "image",
+        text: "sunset.jpg",
+        deleted: false,
+      });
+    });
+
+    it("leave replies to other messages alone", () => {
+      const qc = newClient();
+      const other = message({
+        id: "r2",
+        replyTo: { id: "m9", senderId: ME, kind: "text", text: "unrelated", deleted: false },
+      });
+      seedMessages(qc, "chat1", pagesOf([message({ id: "m1", senderId: ME }), reply(), other]));
+      applyServerEvent(qc, event({ senderId: ME, deleted: true, text: null }), idle);
+      const [, quoting, unrelated] = loadedMessages(qc, "chat1");
+      expect(quoting?.replyTo?.deleted).toBe(true);
+      expect(unrelated?.replyTo).toEqual(other.replyTo);
+    });
+
+    it("update every reply that quotes it, in any loaded page", () => {
+      const qc = newClient();
+      seedMessages(
+        qc,
+        "chat1",
+        pagesOf([reply()], [message({ id: "m1", senderId: ME }), { ...reply(), id: "r0" }]),
+      );
+      applyServerEvent(qc, event({ senderId: ME, deleted: true, text: null }), idle);
+      expect(loadedMessages(qc, "chat1").map((m) => m.replyTo?.deleted ?? null)).toEqual([
+        null,
+        true,
+        true,
+      ]);
+    });
+
+    it("update the quote in the chat list's last message too", () => {
+      const qc = newClient();
+      qc.setQueryData(keys.chats, [chat({ lastMessage: reply() })]);
+      applyServerEvent(qc, event({ senderId: ME, deleted: true, text: null }), idle);
+      expect(chatsOf(qc)?.[0]?.lastMessage?.replyTo).toMatchObject({ deleted: true, text: null });
+    });
+
+    it("do not touch another chat that happens to quote the same id", () => {
+      const qc = newClient();
+      seedMessages(qc, "chat2", pagesOf([{ ...reply(), chatId: "chat2" }]));
+      applyServerEvent(qc, event({ senderId: ME, deleted: true, text: null }), idle);
+      expect(loadedMessages(qc, "chat2")[0]?.replyTo?.deleted).toBe(false);
+    });
+  });
+});
+
+describe("chat:updated", () => {
+  const event = (over: Partial<ChatDto> = {}): ServerEventMessage => ({
+    event: "chat:updated",
+    payload: { chat: chat(over) },
+  });
+
+  it("adds a chat the list did not have, at the top", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ id: "a" })]);
+    applyServerEvent(qc, event({ id: "new" }), idle);
+    expect(chatsOf(qc)?.map((c) => c.id)).toEqual(["new", "a"]);
+  });
+
+  it("replaces a chat it had, for example after a rename", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ id: "a", name: "Old" })]);
+    applyServerEvent(qc, event({ id: "a", name: "New" }), idle);
+    expect(chatsOf(qc)).toHaveLength(1);
+    expect(chatsOf(qc)?.[0]?.name).toBe("New");
+  });
+
+  it("keeps the unread count for a chat that is not open", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat()]);
+    expect(applyServerEvent(qc, event({ unread: 3 }), viewing("elsewhere"))).toEqual([]);
+    expect(chatsOf(qc)?.[0]?.unread).toBe(3);
+  });
+
+  it("clears the unread count and marks it read for the chat that is open", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat()]);
+    expect(applyServerEvent(qc, event({ unread: 3 }), viewing("chat1"))).toEqual([
+      { type: "markRead", chatId: "chat1" },
+    ]);
+    expect(chatsOf(qc)?.[0]?.unread).toBe(0);
+  });
+
+  it("asks for nothing when the open chat has nothing unread", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat()]);
+    expect(applyServerEvent(qc, event({ unread: 0 }), viewing("chat1"))).toEqual([]);
+  });
+});
+
+describe("chat:removed", () => {
+  it("drops the chat and forgets its messages, and keeps other chats", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ id: "a" }), chat({ id: "b" })]);
+    seedMessages(qc, "a", pagesOf([message({ chatId: "a" })]));
+    seedMessages(qc, "b", pagesOf([message({ chatId: "b" })]));
+    applyServerEvent(qc, { event: "chat:removed", payload: { chatId: "a" } }, idle);
+    expect(chatsOf(qc)?.map((c) => c.id)).toEqual(["b"]);
+    expect(qc.getQueryData(keys.messages("a"))).toBeUndefined();
+    expect(qc.getQueryData(keys.messages("b"))).toBeDefined();
+  });
+
+  it("is harmless for a chat it never had", () => {
+    const qc = newClient();
+    qc.setQueryData(keys.chats, [chat({ id: "a" })]);
+    applyServerEvent(qc, { event: "chat:removed", payload: { chatId: "zzz" } }, idle);
+    expect(chatsOf(qc)).toHaveLength(1);
+  });
+});
+
+describe("typing", () => {
+  const typing = (isTyping: boolean): ServerEventMessage => ({
+    event: "typing",
+    payload: { chatId: "chat1", contactId: "bob", name: "Bob", isTyping },
+  });
+
+  it("says who is typing", () => {
+    expect(applyServerEvent(newClient(), typing(true), idle)).toEqual([
+      { type: "typing", chatId: "chat1", name: "Bob" },
+    ]);
+  });
+
+  it("clears the name when they stop", () => {
+    expect(applyServerEvent(newClient(), typing(false), idle)).toEqual([
+      { type: "typing", chatId: "chat1", name: null },
+    ]);
+  });
+});
+
+describe("presence", () => {
+  it("flips one contact online or offline", () => {
+    const qc = newClient();
+    qc.setQueryData<ContactDto[]>(keys.contacts, [
+      contact({ id: "bob" }),
+      contact({ id: "carol" }),
+    ]);
+    applyServerEvent(qc, { event: "presence", payload: { contactId: "bob", online: true } }, idle);
+    expect(qc.getQueryData<ContactDto[]>(keys.contacts)?.map((c) => c.online)).toEqual([
+      true,
+      false,
+    ]);
+    applyServerEvent(qc, { event: "presence", payload: { contactId: "bob", online: false } }, idle);
+    expect(qc.getQueryData<ContactDto[]>(keys.contacts)?.map((c) => c.online)).toEqual([
+      false,
+      false,
+    ]);
+  });
+
+  it("does not invent a contact list that was never loaded", () => {
+    const qc = newClient();
+    applyServerEvent(qc, { event: "presence", payload: { contactId: "bob", online: true } }, idle);
+    expect(qc.getQueryData(keys.contacts)).toBeUndefined();
+  });
+});
+
+describe("status:new", () => {
+  const event = (over: Partial<StatusDto> = {}): ServerEventMessage => ({
+    event: "status:new",
+    payload: { status: status(over) },
+  });
+
+  it("adds a status once, even if the event repeats", () => {
+    const qc = newClient();
+    qc.setQueryData<StatusDto[]>(keys.statuses, [status({ id: "s0" })]);
+    applyServerEvent(qc, event({ id: "s1" }), idle);
+    applyServerEvent(qc, event({ id: "s1" }), idle);
+    expect(qc.getQueryData<StatusDto[]>(keys.statuses)?.map((s) => s.id)).toEqual(["s0", "s1"]);
+  });
+
+  it("does not invent a status list that was never loaded", () => {
+    const qc = newClient();
+    applyServerEvent(qc, event(), idle);
+    expect(qc.getQueryData(keys.statuses)).toBeUndefined();
   });
 });

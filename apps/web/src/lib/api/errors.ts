@@ -1,6 +1,6 @@
 /**
- * Every failed request ends up as an ApiError, whether it came from the network,
- * a Nest exception filter or the mock server.
+ * Every failed request ends up as an ApiError, whether it came from the network
+ * or a Nest exception filter.
  *
  * `message` is written for people and is safe to show. `code` is a stable
  * machine-readable string such as "PIN_LIMIT" or "CONTACT_BLOCKED".

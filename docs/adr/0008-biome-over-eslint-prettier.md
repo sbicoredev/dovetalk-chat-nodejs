@@ -38,7 +38,7 @@ override in `biome.jsonc`:
   `noStaticOnlyClass`, `useThisInClassMethods`, `noExcessiveClassesPerFile` and `useAwait`.
 - **`waveform.ts`** (web and core copies of one 32-bit PRNG): `noBitwiseOperators`. A test pins the
   output, so the bit arithmetic is not rewritten.
-- **Tests** (`*.test.*`, `test/`, the conformance suite, `packages/testkit`): `noNonNullAssertion`,
+- **Tests** (`*.test.*`, `test/`, `packages/testkit`): `noNonNullAssertion`,
   `noAwaitInLoops`, `useTopLevelRegex`, `useNamedCaptureGroup`, `useExpect` and `noShadow`.
 - **`apps/web`**: the prototype is still to be refactored, so the rules that ask for rewrites of working
   code are off (`noJsxPropsBind`, `noNestedTernary`, `noForEach`, `useIterableCallbackReturn`,

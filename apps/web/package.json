@@ -8,9 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:unit": "vitest run",
     "test:coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text-summary --coverage.include=src/**",
     "test:watch": "vitest",
-    "test:conformance": "vitest run --config vitest.conformance.config.mts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

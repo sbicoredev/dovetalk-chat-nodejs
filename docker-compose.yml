@@ -49,7 +49,7 @@ x-queues: &queues
 # made with measurements: a missing Collector is silent, but telemetry is not cheap. It costs about
 # 1.5x the API's CPU per message with a Collector and about 1.3x with none (about 98 spans and the log
 # records per message), and a default of "on" would charge that to everyone who runs `--profile app`,
-# the CI conformance and end-to-end jobs included. To see Grafana, give the apps the endpoint:
+# the CI end-to-end job included. To see Grafana, give the apps the endpoint:
 #
 #   OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318 \
 #     docker compose --profile app --profile observability up -d
@@ -85,8 +85,8 @@ x-api-environment: &api-environment
   # address, so rate limits see the visitor and not the web container.
   COOKIE_PATH: /api/auth
   TRUST_PROXY: "1"
-  # Empty means "use the default". Raise these to run the conformance suite, which signs up
-  # one account per test.
+  # Empty means "use the default". Raise these to run the end-to-end tests, which sign up
+  # new accounts.
   RATE_LIMIT_GLOBAL: ${RATE_LIMIT_GLOBAL:-}
   RATE_LIMIT_LOGIN_IP: ${RATE_LIMIT_LOGIN_IP:-}
   RATE_LIMIT_LOGIN_EMAIL: ${RATE_LIMIT_LOGIN_EMAIL:-}

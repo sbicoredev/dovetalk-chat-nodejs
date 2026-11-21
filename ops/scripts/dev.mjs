@@ -11,7 +11,6 @@
 // Flags:  --no-infra       do not start the services (you run Postgres, Redis and S3 yourself)
 //         --skip-migrate   do not apply migrations (faster restarts when the schema did not change)
 //         --seed           seed the demo account even when the env files already existed
-//         --mock-web       leave the web app on its in-browser mock server instead of the real API
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -54,33 +53,20 @@ function setVar(text, key, value) {
     : `${text.trimEnd()}\n${key}=${value}\n`;
 }
 
-const realApi = !flags.has("--mock-web");
-
 // 1. Env files. The API settings below are the ones the web app's /api proxy needs (README).
 const madeRootEnv = ensureFile(".env", ".env.example");
 const madeApiEnv = ensureFile("apps/api/.env", "apps/api/.env.example", (text) =>
-  realApi ? setVar(setVar(text, "COOKIE_PATH", "/api/auth"), "TRUST_PROXY", "1") : text,
+  setVar(setVar(text, "COOKIE_PATH", "/api/auth"), "TRUST_PROXY", "1"),
 );
 const madeWorkerEnv = ensureFile("apps/worker/.env", "apps/worker/.env.example");
-if (realApi) {
-  ensureFile("apps/web/.env.local", "apps/web/.env.example", (text) =>
-    setVar(
-      setVar(
-        setVar(text, "NEXT_PUBLIC_API_URL", "/api"),
-        "NEXT_PUBLIC_WS_URL",
-        "http://localhost:3001",
-      ),
-      "API_PROXY_TARGET",
-      "http://localhost:3001",
-    ),
+// The web app needs no env file of its own: with none set it calls the API at localhost:3001
+// through its /api proxy. This only checks that the API's cookie settings match.
+const apiEnv = readFileSync(join(root, "apps/api/.env"), "utf8");
+if (!/^COOKIE_PATH=\/api\/auth\s*$/mu.test(apiEnv)) {
+  console.warn(
+    "\nNote: apps/api/.env does not set COOKIE_PATH=/api/auth, so sign-in will not survive a reload\n" +
+      "through the web app's /api proxy. Set it (and TRUST_PROXY=1).\n",
   );
-  const apiEnv = readFileSync(join(root, "apps/api/.env"), "utf8");
-  if (!/^COOKIE_PATH=\/api\/auth\s*$/mu.test(apiEnv)) {
-    console.warn(
-      "\nNote: apps/api/.env does not set COOKIE_PATH=/api/auth, so sign-in will not survive a reload\n" +
-        "through the web app's /api proxy. Set it (and TRUST_PROXY=1), or run with --mock-web.\n",
-    );
-  }
 }
 
 // 2. Services: published images only, so there is nothing to build.
