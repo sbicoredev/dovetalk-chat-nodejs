@@ -47,7 +47,12 @@ pnpm test:coverage       # the same, with coverage reports in each package's cov
 - Integration tests need Postgres, Redis and an S3-compatible server. Set `TEST_DATABASE_URL`,
   `TEST_REDIS_URL` and `TEST_S3_ENDPOINT` to ones you already run, or start Docker and Testcontainers starts
   them for you.
-- `pnpm --filter @dovetalk/web test:e2e` runs Playwright against the Compose stack.
+- `pnpm --filter @dovetalk/e2e test:e2e` runs Playwright against the Compose stack.
+- Where tests go: a unit test sits beside the file it tests (`*.spec.ts` in api, worker and the packages, `*.test.ts(x)`
+  in web). A test that needs Postgres, Redis or S3 goes in the package's `test/integration/` as
+  `*.integration-spec.ts`; one that exercises the whole running app goes in `apps/api/test/e2e/` as `*.e2e-spec.ts`.
+  Browser tests across the apps are in `tests/e2e/specs`, load tests in `tests/load` and chaos experiments in
+  `tests/chaos`.
 - `pnpm format` applies Biome's fixes. Do not run `biome check --write --unsafe` over the repository and do not
   turn `useSortedPackageJson` on; both are explained in
   [ADR 0008](docs/adr/0008-biome-over-eslint-prettier.md). Biome does not format Markdown.

@@ -3,7 +3,7 @@
 How Dovetalk scales out, what was measured, what was found, and what is not known. Read the
 ["What was and was not run"](#what-was-and-was-not-run) section before quoting any number.
 
-Decisions: [ADR 0013](adr/0013-scale-out-without-sticky-sessions.md). Tools: [ops/loadtest](../ops/loadtest).
+Decisions: [ADR 0013](adr/0013-scale-out-without-sticky-sessions.md). Tools: [tests/load](../tests/load).
 
 ## What is stateless and what holds state
 
@@ -41,10 +41,10 @@ The two ways to aim the fan-out test:
   replica *(i+1) mod k*, so every message has to cross Redis to reach its listener. This is the run that proves
   cross-instance delivery.
 - `--base-url http://localhost:8080` goes through nginx, which is the realistic path and the only one on which
-  a replica can be killed (`--chaos-cmd "ops/loadtest/chaos/kill-api.sh 2" --chaos-at 20`).
+  a replica can be killed (`--chaos-cmd "tests/chaos/experiments/api-kill-under-load/kill-api.sh 2" --chaos-at 20`).
 
-REST: `k6 run -e BASE_URL=http://localhost:8080 -e FIXTURE=fixture.json ops/loadtest/k6/rest.js`.
-No Docker? `ops/loadtest/native/stack.sh up` starts the same built code as plain processes, with a small
+REST: `k6 run -e BASE_URL=http://localhost:8080 -e FIXTURE=fixture.json tests/load/scenarios/rest.js`.
+No Docker? `tests/load/native/stack.sh up` starts the same built code as plain processes, with a small
 balancer in nginx's place (this is how the numbers below were made).
 
 ## Results
@@ -124,7 +124,7 @@ clients, the medians were 10.5 ms and 12.6 ms. The k6 scenario was written but *
    12 chats, 125 buffers, the lateral join for the last visible message uses `messages_chat_id_seq_key` and
    `message_hidden_pkey`). **No index was added**: the evidence says the indexes that exist are used and the
    database is not what limits.
-2. **SQL round trips.** A CPU profile of one instance at the knee (`ops/loadtest/src/profile-summary.ts`)
+2. **SQL round trips.** A CPU profile of one instance at the knee (`tests/load/src/profile-summary.ts`)
    put 39% of busy time in socket writes, and 30 of those 39 points were writes to Postgres (`pg`), 6.5 to
    Redis. A send did **17 round trips**: 10 in its transaction (begin, chat and membership, existing
    `clientId`, blocks, `last_seq`, insert, unread, reactions, directory, commit) and 7 after (bot lookup 2, fan-out
@@ -159,7 +159,7 @@ Said plainly, because the environment this was measured in had no Docker daemon,
 
 **Run, with the numbers above:** the real API (3 processes) and worker (2 processes) from the repository's
 build, against real Postgres 16 and Redis 7, driven by the Node harness, through the harness's own
-least-connections balancer (`ops/loadtest/native/lb.ts`) for the chaos run and directly for the cross-instance
+least-connections balancer (`tests/load/native/lb.ts`) for the chaos run and directly for the cross-instance
 runs. The core test suite (429 of 431; the 2 failures are upload downloads against a throwaway S3 stand-in).
 
 **Written and checked only statically, never executed:**
@@ -169,8 +169,8 @@ runs. The core test suite (429 of 431; the 2 failures are upload downloads again
 - `ops/docker/nginx.conf` was never loaded by nginx. `nginx -t` runs in CI (`compose-config` job) and has never
   run in GitHub Actions. The image tag `nginx:1.30-alpine` was not pulled (the current stable line is 1.30,
   1.30.6 on 2026-10-14).
-- `ops/loadtest/k6/rest.js` passes a syntax check and Biome only. Its thresholds are guesses until it runs.
-- `.github/workflows/loadtest.yml` has never run. `ops/loadtest/chaos/kill-api.sh` has never run (the same
+- `tests/load/scenarios/rest.js` passes a syntax check and Biome only. Its thresholds are guesses until it runs.
+- `.github/workflows/loadtest.yml` has never run. `tests/chaos/experiments/api-kill-under-load/kill-api.sh` has never run (the same
   chaos was done with `stack.sh kill-api`, SIGKILL of the process).
 
 **Differences between what was run and what Compose runs:** the balancer (a byte-forwarding Node process, not
@@ -185,7 +185,7 @@ storage. The application code and the measured paths are the same; the balancer'
 - Runs of 20 to 40 seconds, one run per cell in most tables. Variation between two runs of the same cell was
   large near the knee (p99 197 vs 857 ms at 200 msg/s).
 - The chaos run killed an API, not Redis or Postgres, and did not bring the instance back.
-- Accounts were created through the real sign-up, so each had the seeded demo data, but chats held only the
+- Accounts were created through the real sign-up and started empty, so chats held only the
   test's own messages (a few dozen), so history pages were short.
 - `latency` includes the request itself. A recipient's delay after the sender's request has been answered is
   smaller by that amount.

@@ -8,7 +8,7 @@ behind a balancer, workers scaled on their own, load scripts, a chaos run, the b
 
 ## What changed
 
-- **`ops/loadtest` (new workspace package).** `provision.ts` makes pairs of accounts with a direct chat.
+- **`tests/load` (new workspace package).** `provision.ts` makes pairs of accounts with a direct chat.
   `ws-fanout.ts` is the socket harness: one person sends over REST, the other listens; it counts lost and
   duplicated messages (live, and after a history resync like the web app does), measures send-to-receive
   latency, server CPU per message and memory per socket, and runs a command mid-test (`--chaos-cmd`).

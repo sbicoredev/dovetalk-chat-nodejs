@@ -125,7 +125,7 @@ Prometheus and on the dashboards. (The span metrics are the exception: the conne
 Prometheus gives every series a `job` label. The Collector's remote write maps `service.name` to it, and
 when a metric attribute is also called `job` the resource wins. The first version recorded the BullMQ job's
 name as `job`, so every job read `job="dovetalk-worker"` and the "jobs by name" panels showed one line. The
-label is `job_name`. A test asserts it (`apps/worker/test/telemetry.test.ts`), and so did the dashboard check, which is how the wrong value was found.
+label is `job_name`. A test asserts it (`apps/worker/test/integration/telemetry.integration-spec.ts`), and so did the dashboard check, which is how the wrong value was found.
 
 ## RED and exemplars
 

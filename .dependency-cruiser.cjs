@@ -18,11 +18,11 @@ module.exports = {
       to: { path: "^apps/(api|web)/" },
     },
     {
-      name: "loadtest-talks-to-the-api-over-the-network",
+      name: "tests-talk-to-the-stack-over-the-network",
       comment:
-        "The load tests are a client like any other: they may share the contracts package and nothing else in the workspace, so they cannot take a shortcut the real clients cannot.",
+        "The end-to-end, load and chaos tests are a client like any other: they may share the contracts package and nothing else in the workspace, so they cannot take a shortcut the real clients cannot. The one exception is chaos reusing the e2e support helpers.",
       severity: "error",
-      from: { path: "^ops/loadtest/" },
+      from: { path: "^tests/" },
       to: { path: "^(apps|packages/(?!contracts/))" },
     },
     {
@@ -64,17 +64,62 @@ module.exports = {
     },
     {
       name: "core-layering",
-      comment: "core builds on db, contracts and telemetry only.",
+      comment:
+        "core builds on db, contracts and telemetry only. Its unit specs sit beside the code and may also use testkit.",
       severity: "error",
-      from: { path: "^packages/core/src/" },
+      from: { path: "^packages/core/src/", pathNot: "\\.spec\\.ts$" },
       to: { path: "^packages/(?!(core|db|contracts|telemetry)/)" },
     },
     {
       name: "testkit-only-in-tests",
       comment: "testkit starts containers and drops databases. It must never ship in app code.",
       severity: "error",
-      from: { path: "^(apps|packages)/[^/]+/src/", pathNot: "\\.test\\.ts$" },
+      from: { path: "^(apps|packages)/[^/]+/src/", pathNot: "\\.(spec|test)\\.tsx?$" },
       to: { path: "^packages/testkit/" },
+    },
+    {
+      name: "web-shared-code-is-below-features",
+      comment:
+        "apps/web layers: app > features > entities > lib and components. Shared code (lib, components) must not import entities, features or app.",
+      severity: "error",
+      from: { path: "^apps/web/src/(lib|components)/" },
+      to: { path: "^apps/web/src/(entities|features|app)/" },
+    },
+    {
+      name: "web-entities-do-not-import-features",
+      comment:
+        "Entities hold data access and helpers. They must not depend on feature UI or on app routes.",
+      severity: "error",
+      from: { path: "^apps/web/src/entities/" },
+      to: { path: "^apps/web/src/(features|app)/" },
+    },
+    {
+      name: "web-features-do-not-import-app",
+      comment: "Routes compose features, never the other way round.",
+      severity: "error",
+      from: { path: "^apps/web/src/features/" },
+      to: { path: "^apps/web/src/app/" },
+    },
+    {
+      name: "web-slices-use-each-others-barrels",
+      comment:
+        "A feature or entity reaches another one through its index.ts only, never through its internals.",
+      severity: "error",
+      from: { path: "^apps/web/src/(features|entities)/([^/]+)/" },
+      to: {
+        path: "^apps/web/src/(features|entities)/[^/]+/",
+        pathNot: ["^apps/web/src/$1/$2/", "^apps/web/src/(features|entities)/[^/]+/index\\.ts$"],
+      },
+    },
+    {
+      name: "web-routes-use-feature-barrels",
+      comment: "Route files import a feature or entity through its index.ts only.",
+      severity: "error",
+      from: { path: "^apps/web/src/app/" },
+      to: {
+        path: "^apps/web/src/(features|entities)/[^/]+/",
+        pathNot: "/index\\.ts$",
+      },
     },
     {
       name: "no-circular",
@@ -90,6 +135,8 @@ module.exports = {
     exclude: { path: "(^|/)(dist|\\.next|coverage)/" },
     tsPreCompilationDeps: true,
     tsConfig: { fileName: "tsconfig.base.json" },
+    // apps/web imports its own code as "@/...". Only the resolver settings of this file are read, so no webpack is needed.
+    webpackConfig: { fileName: ".dependency-cruiser-aliases.cjs" },
     enhancedResolveOptions: {
       exportsFields: ["exports"],
       conditionNames: ["@dovetalk/source", "import", "node", "default", "types"],

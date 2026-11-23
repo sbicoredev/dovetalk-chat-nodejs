@@ -53,7 +53,9 @@ flowchart TD
   core --> contracts
   core --> telemetry
   db --> contracts
-  loadtest[ops/loadtest] -.->|types only| contracts
+  e2e[tests/e2e] -.->|types only| contracts
+  loadtest[tests/load] -.->|types only| contracts
+  chaos[tests/chaos] -.->|helpers| e2e
 ```
 
 ## 2. What is stored

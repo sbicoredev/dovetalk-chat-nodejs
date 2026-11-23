@@ -16,8 +16,8 @@
     "db:seed": "node --env-file-if-exists=.env dist/cli/seed.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:unit": "vitest run test/unit",
-    "test:integration": "vitest run --exclude \"test/unit/**\"",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration --project e2e",
     "test:coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text-summary --coverage.include=src/**"
   },
   "dependencies": {

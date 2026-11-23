@@ -1,7 +1,7 @@
 /**
  * A copy of `apps/web/src/lib/waveform.ts`, kept identical on purpose: the web prototype and the
  * API must draw the same bars for the same seed, so seeded voice messages look the same on
- * both sides. `test/waveform.test.ts` pins the output of the web copy.
+ * both sides. `waveform.spec.ts` pins the output of the web copy.
  */
 function rng(seed: number) {
   let a = seed >>> 0;

@@ -3,8 +3,8 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/figtree";
 import "./globals.css";
 
-import { AppShell } from "@/components/app-shell";
 import { Providers } from "@/components/providers";
+import { AppShell } from "@/features/shell";
 
 export const metadata: Metadata = {
   title: "Dovetalk",

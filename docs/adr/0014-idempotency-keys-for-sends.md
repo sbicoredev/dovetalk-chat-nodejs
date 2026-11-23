@@ -50,6 +50,6 @@ The worker uses the same key. A bot's reply is sent through the same `MessagesSe
 - A client must make a new `clientId` for a new message and reuse it only for a retry of the same one. The web
   app makes it when the user presses send, before the first attempt.
 - Tests: eight sends of one `clientId` at the same moment produce one message and one unread, and the same
-  `clientId` from two people, or in two chats, is two messages (`messages.write.test.ts`).
-  A replay emits no socket event (`realtime-events.test.ts`, `apps/api/test/realtime.test.ts`) and queues no bot job
-  (`apps/api/test/bot-replies.test.ts`).
+  `clientId` from two people, or in two chats, is two messages (`packages/core/test/integration/messages.write.integration-spec.ts`).
+  A replay emits no socket event (`packages/core/test/integration/realtime-events.integration-spec.ts`, `apps/api/test/integration/realtime.integration-spec.ts`) and queues no bot job
+  (`apps/api/test/integration/bot-replies.integration-spec.ts`).

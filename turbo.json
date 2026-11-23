@@ -19,7 +19,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "!**/*.test.ts", "!test/**", "!coverage/**"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.spec.ts", "!test/**", "!coverage/**"],
       "outputs": ["dist/**"]
     },
     "typecheck": {
@@ -75,7 +75,7 @@
       "inputs": [
         "apps/**/*.{ts,tsx}",
         "packages/**/*.ts",
-        "ops/loadtest/**/*.ts",
+        "tests/**/*.ts",
         ".dependency-cruiser.cjs",
         "**/package.json",
         "!**/node_modules/**",

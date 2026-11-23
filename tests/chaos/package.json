@@ -1,0 +1,16 @@
+{
+  "name": "@dovetalk/chaos",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Chaos experiments: kill and restart parts of the Dovetalk stack under live users.",
+  "license": "MIT",
+  "scripts": {
+    "test:chaos": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  }
+}

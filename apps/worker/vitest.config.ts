@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: { conditions },
   ssr: { resolve: { conditions, externalConditions: conditions } },
   test: {
-    include: ["test/**/*.test.ts", "src/**/*.test.ts"],
+    include: ["src/**/*.spec.ts", "test/integration/**/*.integration-spec.ts"],
     testTimeout: 20_000,
     // Booting an app inside beforeAll is slower under coverage instrumentation, and the default is 10 s.
     hookTimeout: 30_000,

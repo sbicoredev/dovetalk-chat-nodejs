@@ -62,13 +62,13 @@
       // @playwright/test re-exports its types from the playwright package in a way Biome's import
       // resolver cannot follow, so it reports real exports (Page, Browser, ...) as missing. The
       // TypeScript check of the e2e files, which runs in CI, resolves them.
-      "includes": ["apps/web/e2e/**"],
+      "includes": ["tests/e2e/**", "tests/chaos/**"],
       "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
     },
     {
       // k6 runs this file in its own JavaScript runtime (not Node), which provides the "k6/*"
       // modules and the globals __ENV, __VU and __ITER. They cannot be resolved from npm.
-      "includes": ["ops/loadtest/k6/**"],
+      "includes": ["tests/load/scenarios/*.js"],
       "linter": {
         "rules": {
           "correctness": {
@@ -175,7 +175,7 @@
       //   for throwaway patterns inside assertions.
       // - useExpect: supertest asserts with `.expect(status)`, which the rule cannot see.
       // - noShadow: test callbacks reuse short names (a, b, user) from the enclosing test.
-      "includes": ["**/*.test.{ts,tsx}", "**/test/**", "packages/testkit/**"],
+      "includes": ["**/*.{test,spec}.{ts,tsx}", "**/test/**", "packages/testkit/**"],
       "linter": {
         "rules": {
           "style": { "noNonNullAssertion": "off", "useNamedCaptureGroup": "off" },

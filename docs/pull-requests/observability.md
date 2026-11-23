@@ -101,8 +101,8 @@ A tick means it was run and its value was checked, not that something exists.
 **Tests**
 
 - [x] A test boots the app with an in-memory span exporter and asserts the send-message span tree and that
-      logs carry trace ids (`apps/api/test/telemetry.test.ts`), and the worker continues the request's trace
-      and still runs a job that has none (`apps/worker/test/telemetry.test.ts`).
+      logs carry trace ids (`apps/api/test/e2e/telemetry.e2e-spec.ts`), and the worker continues the request's trace
+      and still runs a job that has none (`apps/worker/test/integration/telemetry.integration-spec.ts`).
 
 **Overall**
 

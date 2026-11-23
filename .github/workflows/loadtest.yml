@@ -12,7 +12,8 @@ on:
       - "apps/worker/**"
       - "packages/core/**"
       - "packages/db/**"
-      - "ops/loadtest/**"
+      - "tests/load/**"
+      - "tests/chaos/experiments/api-kill-under-load/**"
       - "ops/docker/nginx.conf"
       - "docker-compose.yml"
   workflow_dispatch:
@@ -86,7 +87,7 @@ jobs:
             --fixture "$RUNNER_TEMP/fixture.json" --pairs "$PAIRS" \
             --base-url http://localhost:8080 \
             --duration "$DURATION" --rate "$RATE" --grace 15 \
-            --chaos-cmd "$PWD/ops/loadtest/chaos/kill-api.sh 2" --chaos-at 8 \
+            --chaos-cmd "$PWD/tests/chaos/experiments/api-kill-under-load/kill-api.sh 2" --chaos-at 8 \
             --out "$RUNNER_TEMP/chaos.json"
       - name: Keep the results
         if: always()

@@ -77,38 +77,63 @@ The access token (15 minutes) lives in memory only. The long sign-in is an `http
 
 ```
 src/
-  app/                 Routes: /login, /, /chat/[id], /contacts, /contacts/[id], /archive
-  components/          App shell, panels, conversation, composer, message bubble, dialogs
-    auth/              Login form (sign in, create account, try the demo) and the gate that guards the app
+  app/                 Routes only: /login, /, /chat/[id], /contacts, /contacts/[id], /archive
+  features/            One folder per domain. Each has an index.ts and only the folders it needs:
+                       components/ (UI), hooks/ (state and effects), actions/ (writes to the server),
+                       types/, schemas/ (input validation), utils/
+    auth/              Login form, auth gate; actions: login, register, guest, logout; schemas: sign-up rules
+    chats/             Chat list, archive, and the new chat, new group, forward and group info dialogs
+      components/      chat-row, chats-panel, archive-panel, the dialogs, and the folders
+        conversation/  Header, message list, search bar
+        message/       Bubble, content, reactions, reply quote, voice note, lightbox
+        composer/      Text box, banners, emoji tray, voice recorder
+      hooks/           Search, scrolling, typing signal, attachment upload
+      types/           Reply, edit and quote shapes
+      utils/           Waveform bars
+    contacts/          Contact list and detail, add and edit dialogs; schemas: contact rules
+    statuses/          Status strip, viewer and the add status dialog
+    profile/           The settings dialog (profile, preferences, blocked contacts)
+    calls/             Call overlay
+    shell/             App shell, navigation rail, and the host that shows the open dialog
+    realtime/          Applies socket events to the query cache (actions/apply.ts), the sync hook, message sound
+  entities/            Server data the features share: queries, mutations, cache helpers
+    chat/              Chats and their messages
+    contact/           Contacts
+    status/            Statuses
+  components/          Shared UI with no knowledge of features: providers, toasts, empty states, theme toggle
     ui/                Button, input, avatar, switch, modal (Base UI Dialog), menu (Base UI Menu)
-  lib/
+  lib/                 Shared code with no knowledge of entities or features
     api/               The contract: types.ts (DTOs), api.ts (interfaces), errors.ts
       http.ts          fetch client for the real REST API (one refresh and retry on a 401)
       socket.ts        socket.io client (refreshes on UNAUTHORIZED, backs off when the server is busy)
       endpoints.ts     Works out the API and socket addresses from the environment
       index.ts         Builds the HTTP client and the socket from the environment
-    queries/           TanStack Query: keys, queries, mutations (optimistic updates), cache helpers
-    realtime/          Applies socket events to the query cache
-    stores/            Zustand: session (the in-memory token) and ui (dialogs, toast, typing, connection)
     auth/              The signed-in user (useMe()) and the session manager that restores and renews the sign-in
+    queries/           The TanStack Query client and the query keys
+    stores/            Zustand: session (the in-memory token) and ui (dialogs, toast, typing, connection)
+    hooks/             Small shared hooks
     files.ts           Resizes photos and avatars before upload
-e2e/                   Playwright tests that drive real browsers against the whole stack
+  testing/             Fixtures for tests
 ```
+
+**Layers.** Imports go downwards only: `app` → `features` → `entities` → `lib` and `components`. Server data sits in `entities/` rather than inside each feature because features need each other's data (a contact's detail page starts a chat, and chat rows show contact names); keeping it below the features avoids import cycles.
+
+**Barrels.** Every feature and entity has an `index.ts` that lists what other folders may use. Code outside a feature or entity imports it through that file (`@/features/chats`, `@/entities/contact`) and never reaches into its files. Inside a feature, files import each other with relative paths. `pnpm lint:boundaries` (dependency-cruiser) fails on a wrong-way import, a deep import into another feature or entity, and an import cycle.
 
 Server data lives in TanStack Query. Zustand holds only screen state and the in-memory token.
 
 ## Tests
 
-`pnpm --filter @dovetalk/web test` runs Vitest: the HTTP client (including the refresh and retry on a 401), the socket client (reconnect rules), the session manager (single-flight refresh, renewal timers, restore), and the address resolution (`endpoints.ts`).
+`pnpm --filter @dovetalk/web test` runs Vitest. Unit tests (`*.test.ts`) sit beside the code they cover: the HTTP client (including the refresh and retry on a 401), the socket client (reconnect rules), the session manager (single-flight refresh, renewal timers, restore), the address resolution (`endpoints.ts`), the realtime event handlers (`features/realtime/apply.ts`), and the chat and contact cache helpers.
 
 **End-to-end.** Playwright drives Chromium against the whole stack: signing up, staying signed in across a reload, two people chatting live (typing, delivery, a reaction), a bot's reply, profile photo, photo and file messages with download, forwarding, live group changes and the address book. Start the real-mode stack first (`docker compose --profile app up -d --build` from the repository root, which serves this app on http://localhost:3000), then:
 
 ```bash
-pnpm --filter @dovetalk/web exec playwright install chromium
-pnpm --filter @dovetalk/web test:e2e
+pnpm --filter @dovetalk/e2e exec playwright install chromium
+pnpm --filter @dovetalk/e2e test:e2e
 ```
 
-`e2e/resilience.spec.ts` covers faults in the browser's network (offline, a refused or lost send). `e2e/chaos` kills and restarts services of the stack and is run separately: `E2E_CHAOS=1 pnpm --filter @dovetalk/web test:e2e --project=chaos` (see the root README, "Chaos tests").
+The Playwright tests live in `tests/e2e` at the repository root, because they cover the web app, the API and the worker together. `tests/e2e/specs/resilience.spec.ts` covers faults in the browser's network (offline, a refused or lost send). `tests/chaos` kills and restarts services of the stack and is run separately: `pnpm --filter @dovetalk/chaos test:chaos` (see the root README, "Chaos tests").
 
 Set `E2E_BASE_URL` for another address, and `E2E_CHROMIUM_PATH` to use a Chromium you already have. The API's rate limits must be raised (the Compose file reads `RATE_LIMIT_*` from `.env`; CI sets them to a million). They need two real accounts and a worker.
 

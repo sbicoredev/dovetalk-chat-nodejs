@@ -143,28 +143,29 @@ jobs:
           exit 1
       - uses: ./.github/actions/setup
         with:
-          install-args: '--filter "@dovetalk/web..."'
-      - run: pnpm --filter @dovetalk/web exec playwright install --with-deps chromium
+          install-args: '--filter "@dovetalk/e2e..." --filter "@dovetalk/chaos..."'
+      - run: pnpm --filter @dovetalk/e2e exec playwright install --with-deps chromium
       - name: Run the end-to-end tests
-        run: pnpm --filter @dovetalk/web test:e2e
+        run: pnpm --filter @dovetalk/e2e test:e2e
         env:
           E2E_BASE_URL: http://localhost:3000
       - name: Run the chaos tests
         # Kills and restarts the API, worker, Postgres, Redis and storage under live users, so it
         # runs after the tests above, which need all of them up. It starts everything again after
-        # each test. See apps/web/e2e/chaos/control.ts.
-        run: pnpm --filter @dovetalk/web test:e2e --project=chaos
+        # each test. See tests/chaos/support/control.ts.
+        run: pnpm --filter @dovetalk/chaos test:chaos
         env:
           E2E_BASE_URL: http://localhost:3000
-          E2E_CHAOS: "1"
       - name: Keep the Playwright report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
-            apps/web/playwright-report
-            apps/web/test-results
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+            tests/chaos/playwright-report
+            tests/chaos/test-results
           retention-days: 7
       - name: Show the logs
         if: failure()

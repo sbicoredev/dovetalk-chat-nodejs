@@ -113,7 +113,7 @@ These are the places where the bot replies and cleanup jobs differ from how they
 - **Housekeeping runs when its schedule is created**, not at every worker start (above).
 - **Tests do not assert deletion through a signed URL.** With SeaweedFS a signed link to a missing key is a
   404, but the S3 stand-in used in the sandbox (moto) answers 403, so "the link no longer works" proves
-  nothing there. Three older api tests (in `messages-write.test.ts` and `uploads.test.ts`) now call
+  nothing there. Three older api tests (in `apps/api/test/integration/messages-write.integration-spec.ts` and `apps/api/test/integration/uploads.integration-spec.ts`) now call
   `objectBehind(url)` from `apps/api/test/support/storage.ts`, which finds the object's key and asks storage
   with a HEAD request (`TestStorage.objectExists`, in `packages/testkit`). The assertion is the same and it
   no longer depends on which S3 server answers.

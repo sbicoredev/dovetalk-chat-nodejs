@@ -21,8 +21,8 @@
     "build:watch": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:unit": "vitest run test/phone.test.ts test/projector.test.ts test/run-queries.test.ts test/waveform.test.ts",
-    "test:integration": "vitest run --exclude \"test/phone.test.ts\" --exclude \"test/projector.test.ts\" --exclude \"test/run-queries.test.ts\" --exclude \"test/waveform.test.ts\"",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
     "test:coverage": "vitest run --coverage --coverage.reporter=lcov --coverage.reporter=text-summary --coverage.include=src/**"
   },
   "dependencies": {

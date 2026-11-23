@@ -25,8 +25,8 @@ API through Redis and the worker to the database.
 - **Messages:** text, photos, files and voice notes, replies, reactions, edits, forwarding, and delete for me or
   for everyone. Uploads go to S3-compatible storage and are served by signed URLs.
 - **Statuses** that expire after a day, and **typing and presence** in real time.
-- **Bots** that answer after a believable pause, run by a separate worker. New accounts start with 14 contacts,
-  11 chats and 153 messages so there is something to look at.
+- **Bots** that answer after a believable pause, run by a separate worker. The one-click guest account starts with 14 contacts,
+  11 chats and 153 messages so there is something to look at. A registered account starts empty.
 - **A web client** that runs on the real API, with a one-click guest account (no sign-up) for trying it out.
 
 ## What to look at first
@@ -205,8 +205,8 @@ Each kind of test has its own command:
 
 | Command | What runs | Needs |
 | --- | --- | --- |
-| `pnpm test:unit` | Pure logic: API, core, contracts, telemetry, web, load-test helpers | Nothing |
-| `pnpm test:integration` | API, worker, core, db against real Postgres, Redis and S3 | Docker (Testcontainers) or `TEST_DATABASE_URL`, `TEST_REDIS_URL`, `TEST_S3_ENDPOINT` |
+| `pnpm test:unit` | Pure logic, in `*.spec.ts` beside the code (API, core, contracts, telemetry), web `*.test.ts(x)` and the load-test helpers | Nothing |
+| `pnpm test:integration` | `test/integration` and `test/e2e` of API, worker, core, db against real Postgres, Redis and S3 | Docker (Testcontainers) or `TEST_DATABASE_URL`, `TEST_REDIS_URL`, `TEST_S3_ENDPOINT` |
 | `pnpm test:e2e` | Playwright, browser to database | The Compose stack running |
 | `pnpm test:chaos` | Kills and restarts services under live users | The Compose stack, plus Docker or `CHAOS_CMD` |
 | `pnpm test:load` | Socket fan-out (`--strict`) and k6 REST scenario | A running scale stack; set `BASE_URL`, `PAIRS`, `DURATION`, `RATE` |
@@ -216,32 +216,32 @@ Each kind of test has its own command:
 an S3-compatible server: set `TEST_DATABASE_URL`, `TEST_REDIS_URL` and `TEST_S3_ENDPOINT` to ones you already run, or
 let Testcontainers start them through Docker.
 
-**End-to-end tests.** Playwright drives Chromium against the whole stack in `apps/web/e2e`: creating an account and
+**End-to-end tests.** Playwright drives Chromium against the whole stack in `tests/e2e`: creating an account and
 staying signed in across a reload, a guest and a bot's reply, two people in two browsers (typing, live delivery, a
 reaction), a profile photo, photo and file messages with download, forwarding, a new group, a rename and a new
 member appearing live, and the address book. Start the stack with `docker compose --profile app up -d --build`, then:
 
 ```bash
-pnpm --filter @dovetalk/web exec playwright install chromium
-pnpm --filter @dovetalk/web test:e2e
+pnpm --filter @dovetalk/e2e exec playwright install chromium
+pnpm --filter @dovetalk/e2e test:e2e
 ```
 
 Every test signs up its own people, so raise the API's `RATE_LIMIT_*` in `.env` first (CI sets them to a million).
 `E2E_BASE_URL` points the tests at another address.
 
-**Chaos tests.** `apps/web/e2e/chaos` kills and restarts parts of the running stack under live users: the API (polite
+**Chaos tests.** `tests/chaos` kills and restarts parts of the running stack under live users: the API (polite
 shutdown and crash), Postgres and Redis (the API must stay alive, report not ready and recover), the worker (a pending
 bot reply is still delivered when one is back) and file storage (uploads fail cleanly). They stop and start containers,
-so they are left out of the normal run and are run on their own, after the stack is up:
+so they are a package of their own, left out of the normal run and run after the stack is up:
 
 ```bash
-E2E_CHAOS=1 pnpm --filter @dovetalk/web test:e2e --project=chaos
+pnpm --filter @dovetalk/chaos test:chaos
 ```
 
 They drive `docker compose kill|stop|start <service>`. To run them against a stack started another way, set `CHAOS_CMD`
 to an executable that is called as `$CHAOS_CMD <stop|kill|start> <api|worker|postgres|redis|s3>`.
 Browser-level faults that need no control of the stack (a person going offline, a lost response, a 503) are in
-`e2e/resilience.spec.ts` and run with the rest.
+`tests/e2e/specs/resilience.spec.ts` and run with the rest.
 
 ## API
 
@@ -268,15 +268,17 @@ Anything that was decided and not obvious is in the [edge-case register](docs/ed
 ## Layout
 
 ```
-apps/web        Next.js client (on the real API), with Playwright tests in e2e/
-apps/api        NestJS HTTP and socket.io API
+apps/web        Next.js client (on the real API), organised by feature in src/features/
+apps/api        NestJS HTTP and socket.io API (unit specs beside the code, test/integration, test/e2e)
 apps/worker     NestJS standalone app: BullMQ processors
 packages/contracts   DTO types, error codes, shared constants
 packages/db          Drizzle schema, migrations, Postgres client
 packages/core        Domain services shared by api and worker
 packages/telemetry   OpenTelemetry setup and helpers
 packages/testkit     Test helpers (dev only)
-ops/loadtest         Load tests: socket fan-out harness, k6 scenario, chaos hook
+tests/e2e            Cross-app end-to-end tests (Playwright)
+tests/load           Load tests: socket fan-out harness, k6 scenario
+tests/chaos          Chaos experiments: kill and restart services under live users
 ops/docker           nginx, Collector, Tempo, Prometheus, Loki, Grafana configs
 ops/scripts          Diagram generator and checks, smoke test, GitHub setup
 docs            API contract, ADRs, architecture, edge-case register, roadmap

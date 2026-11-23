@@ -6,7 +6,7 @@ import type { Redis } from "ioredis";
 import request from "supertest";
 
 import type { MeDto, RegisterInput } from "@dovetalk/contracts";
-import { DRIZZLE, REDIS } from "@dovetalk/core";
+import { DRIZZLE, OnboardingService, REDIS } from "@dovetalk/core";
 import { createDatabase, type Database, runMigrations } from "@dovetalk/db";
 import {
   createTestDatabase,
@@ -41,8 +41,13 @@ export interface TestApp {
   listen: () => Promise<string>;
   redis: Redis;
   server: Server;
-  /** Registers a new person with a unique email and returns everything needed to act as them. */
+  /**
+   * Registers a new person with a unique email and gives them the sample contacts, chats and
+   * messages a guest gets, so tests have something to work with. Returns everything needed to act as them.
+   */
   signUp: (overrides?: Partial<RegisterInput>) => Promise<TestAccount>;
+  /** Registers a new person exactly as the API does: with nothing in their account. */
+  signUpEmpty: (overrides?: Partial<RegisterInput>) => Promise<TestAccount>;
   /**
    * Starts another instance of the same API: same database, same Redis, same secrets, its own
    * process-level state. Closed with the app. This is what a second replica behind a load balancer is.
@@ -127,7 +132,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   };
 
   let counter = 0;
-  const signUp: TestApp["signUp"] = async (overrides = {}) => {
+  const signUpEmpty: TestApp["signUpEmpty"] = async (overrides = {}) => {
     counter += 1;
     const input: RegisterInput = {
       email: `person${counter}-${Math.random().toString(36).slice(2, 8)}@example.com`,
@@ -146,6 +151,14 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     };
   };
 
+  const signUp: TestApp["signUp"] = async (overrides = {}) => {
+    const account = await signUpEmpty(overrides);
+    const onboarding = app.get(OnboardingService);
+    await onboarding.ensureBots();
+    await app.get<Database>(DRIZZLE).transaction((tx) => onboarding.onboard(tx, account.user.id));
+    return account;
+  };
+
   return {
     app,
     env: apiEnv,
@@ -154,6 +167,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     redis: app.get<Redis>(REDIS),
     database,
     signUp,
+    signUpEmpty,
     listen,
     startInstance,
     async close() {

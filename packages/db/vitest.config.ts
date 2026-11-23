@@ -7,5 +7,5 @@ const conditions = ["@dovetalk/source"];
 export default defineConfig({
   resolve: { conditions },
   ssr: { resolve: { conditions, externalConditions: conditions } },
-  test: { include: ["test/**/*.test.ts", "src/**/*.test.ts"], testTimeout: 20_000 },
+  test: { include: ["test/integration/**/*.integration-spec.ts"], testTimeout: 20_000 },
 });

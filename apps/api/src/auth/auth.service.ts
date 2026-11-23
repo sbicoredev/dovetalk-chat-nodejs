@@ -36,17 +36,12 @@ export class AuthService {
     }
     // Hashing is slow, so it happens before the transaction opens and holds no connection.
     const passwordHash = await this.passwords.hash(input.password);
-    // The shared bots must exist before a transaction needs them (see OnboardingService).
-    await this.onboarding.ensureBots();
-    // The account and its starting contacts, chats and messages are one unit: a failure
-    // (EMAIL_TAKEN included) leaves nothing behind.
-    const user = await this.db.transaction(async (tx) => {
-      const created = await this.users.createAccount(
-        { email: input.email, passwordHash, name: input.name, phone: input.phone },
-        tx,
-      );
-      await this.onboarding.onboard(tx, created.id);
-      return created;
+    // A registered account starts empty. Only the demo guest gets sample contacts, chats and messages.
+    const user = await this.users.createAccount({
+      email: input.email,
+      passwordHash,
+      name: input.name,
+      phone: input.phone,
     });
     return this.startSession(user, userAgent);
   }
