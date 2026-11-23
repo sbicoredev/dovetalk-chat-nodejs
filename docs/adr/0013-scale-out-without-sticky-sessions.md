@@ -6,7 +6,7 @@
 ## Context
 
 The API should be shown to scale horizontally: several instances behind one address, workers
-scaled on their own, and measured numbers. The measurements are in [docs/scaling.md](../scaling.md).
+scaled on their own, and measured numbers. 
 
 ## Decisions
 
@@ -57,7 +57,7 @@ nothing. The larger change, handing the send transaction's context to the fan-ou
 
 ## Consequences
 
-- The numbers in docs/scaling.md come from a plain-process stack and a Node balancer on one 2-core machine.
+- The load-test numbers came from a plain-process stack and a Node balancer on one 2-core machine.
   The Compose profile, nginx, k6 and the CI workflow were written without being run. The first person to
   start the profile should expect to fix something small. (CI will say.)
 - Rate limits are off in the `scale` profile. It must never be exposed.

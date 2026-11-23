@@ -63,7 +63,7 @@ test.describe("when the network fails", () => {
     await bobPage.context().setOffline(true);
     await expect(bobPage.getByText(OFFLINE_BANNER)).toBeVisible({ timeout: 60_000 });
 
-    // Nothing is stored or replayed for a client that is away (docs/edge-cases.md #67): the
+    // Nothing is stored or replayed for a client that is away: the
     // repair is that the client refetches when it reconnects.
     await sendFromUi(alicePage, "sent while you were away");
     await sendFromUi(alicePage, "and another one");

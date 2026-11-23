@@ -74,8 +74,7 @@ pnpm test:coverage       # the same, with coverage reports in each package's cov
 
 The API and the worker never import each other. If both need something, it goes in `packages/core`
 ([ADR 0001](docs/adr/0001-two-deployables-shared-libraries.md)). Decisions with reasons are in
-[docs/adr](docs/adr); diagrams are in [docs/architecture.md](docs/architecture.md); gaps and judgement calls are
-in [docs/edge-cases.md](docs/edge-cases.md). Add a record when you make a decision someone will later ask about.
+[docs/adr](docs/adr); diagrams are in [docs/architecture.md](docs/architecture.md). Write an ADR when you make a decision someone will later ask about.
 
 ## Dependencies
 
@@ -103,7 +102,7 @@ feature. The changelog is generated from these messages, so the subject should s
 
 Releases are automated by [release-please](https://github.com/googleapis/release-please). On every push to `main`
 it reads the Conventional Commit messages and keeps one pull request open that bumps the version in
-`package.json` and adds the new entries to [CHANGELOG.md](CHANGELOG.md). Merging that pull request creates the
+`package.json` and adds the new entries to `CHANGELOG.md`. Merging that pull request creates the
 tag and the GitHub release. `feat` raises the minor version, `fix` and `perf` the patch version, and a `!` or a
 `BREAKING CHANGE:` footer the major version.
 
@@ -118,10 +117,10 @@ description says what changed and why, how to test it, and what you did **not** 
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm lint:boundaries` and `pnpm test` pass
 - [ ] New behaviour has a test, and a new endpoint is in OpenAPI with its error codes
 - [ ] A rule that both apps need is in `packages/core`, not copied
-- [ ] Docs are updated (`docs/API.md`, an ADR, the edge-case register) if behaviour or a decision changed
+- [ ] Docs are updated (`docs/API.md` or an ADR) if behaviour or a decision changed
 - [ ] No secrets, no `.env` files, no generated files
 
-Open issues labelled `good first issue` or `help wanted` are listed in [docs/roadmap.md](docs/roadmap.md).
+Open issues labelled `good first issue` or `help wanted` are good places to start.
 By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md). Security problems go through
 [SECURITY.md](SECURITY.md), not a public issue.
 

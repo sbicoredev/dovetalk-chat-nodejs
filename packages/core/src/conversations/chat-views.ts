@@ -17,7 +17,7 @@ export const repliedHidden = alias(messageHidden, "replied_hidden");
 
 /**
  * True while the viewer has not hidden the message: neither "delete for me", nor sent to them
- * after they blocked the sender (docs/edge-cases.md, #19). `messageId` is the column to test,
+ * after they blocked the sender. `messageId` is the column to test,
  * so the same condition serves a message and the original of a reply.
  */
 export const notHiddenFor = (viewerId: string, messageId: AnyPgColumn): SQL =>

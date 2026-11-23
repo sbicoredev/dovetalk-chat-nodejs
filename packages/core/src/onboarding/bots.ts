@@ -19,7 +19,7 @@ export const botId = (key: string): string => v5(`bot:${key}`, BOT_NAMESPACE);
 
 /**
  * The 14 shared bot users. A bot has no email, no password and no phone of its own: the number
- * people see is on each owner's contact row (docs/edge-cases.md, #2).
+ * people see is on each owner's contact row.
  */
 export function seedBotRows(): NewUser[] {
   return SEED_PEOPLE.map((person) => ({

@@ -4,7 +4,7 @@ name: Load test
 # sockets, every message crossing instances, then one replica killed mid-run. It is a smoke test
 # of the scaling claims (nothing lost or duplicated, clients come back), not a benchmark: shared
 # runners are far too noisy for latency numbers, so only the counts gate. The full run, at the N
-# in docs/scaling.md, is started by hand from the Actions tab.
+# in `tests/load`, is started by hand from the Actions tab.
 on:
   pull_request:
     paths:

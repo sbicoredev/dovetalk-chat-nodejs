@@ -18,7 +18,7 @@
 #                                         Scale-out: nginx (http://localhost:8080) in front of 3 API
 #                                         replicas, and 2 worker replicas. The replicas are also
 #                                         published one by one on 3101-3103 (the load tests use
-#                                         them). See docs/scaling.md. The `scale` and `app`
+#                                         them). See tests/load. The `scale` and `app`
 #                                         profiles use the same ports and database: run one.
 #
 # Ports bind to 127.0.0.1 so databases are not reachable from the local network.
@@ -139,7 +139,7 @@ services:
   s3:
     image: ${S3_IMAGE:-chrislusf/seaweedfs:4.54}
     # Every bucket takes 7 volumes and the default cap is 8. The flags give room for more buckets
-    # and keep volumes small (docs/edge-cases.md, #55).
+    # and keep volumes small.
     command:
       - server
       - -s3
@@ -249,7 +249,7 @@ services:
   # ---- Scale-out (profile "scale") -------------------------------------------------------------
   # The same images as `app`, run as several replicas behind nginx. Nothing here is special to the
   # code: the API keeps no state in memory that another instance needs (sessions are tokens,
-  # presence and events go through Redis, jobs through BullMQ), which is what docs/scaling.md shows.
+  # presence and events go through Redis, jobs through BullMQ), which the load tests show.
   # Rate limits are raised because a load test signs up thousands of people from one address.
   # Do not use these defaults on the internet.
   scale-api:

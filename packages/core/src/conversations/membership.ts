@@ -93,7 +93,7 @@ const messageNotFound = () =>
  * A message is "there" for a person while the chat is (active member, not deleted from their
  * list), it is newer than the point where their history starts, and they have not deleted it
  * for themselves. Anything else, including a malformed id or somebody else's chat, is the same
- * 404, never 403 (docs/edge-cases.md, #52). Pass `lock` to hold a row lock on the message until
+ * 404, never 403. Pass `lock` to hold a row lock on the message until
  * the transaction ends, so edits, deletes and reactions on one message cannot interleave.
  */
 export async function findVisibleMessage(

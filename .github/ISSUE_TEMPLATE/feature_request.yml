@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check [docs/roadmap.md](https://github.com/OWNER/dovetalk/blob/main/docs/roadmap.md) first. It lists what is known to be missing.
+        Check the open issues first, in case it is already asked for.
   - type: textarea
     id: problem
     attributes:

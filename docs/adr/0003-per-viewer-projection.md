@@ -36,4 +36,4 @@ Related decisions:
 ## Consequences
 
 More moving parts than a shared payload, but one tested place for the id mapping. Fan-out cost grows
-with group size, which [docs/scaling.md](../scaling.md) measures.
+with group size, which the load tests (`tests/load`) measure.

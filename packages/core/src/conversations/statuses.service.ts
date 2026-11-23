@@ -47,7 +47,7 @@ const visibleTo = (viewerId: string): SQL | undefined =>
     // Not yet expired. The database clock decides, so API instances cannot disagree.
     gt(statuses.expiresAt, sql`now()`),
     // Their own, or a person they have any contact row for. A saved row is not needed: a person
-    // met in a group, or a contact deleted later, keeps showing (docs/edge-cases.md, #38).
+    // met in a group, or a contact deleted later, keeps showing.
     or(eq(statuses.ownerId, viewerId), isNotNull(contacts.id)),
     // The shared bots' notes are one per account: they are for the account they were made for.
     or(isNull(statuses.audienceId), eq(statuses.audienceId, viewerId)),

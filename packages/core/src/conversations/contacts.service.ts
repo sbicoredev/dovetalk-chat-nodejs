@@ -251,7 +251,7 @@ export class ContactsService {
    * Takes somebody out of the address book and off the chat list. The row stays, unsaved, so
    * their old messages in groups still show a name, and `blocked` is kept so deleting a
    * contact is not a way round a block. A group they are in cannot change because of this
-   * (docs/edge-cases.md, 7).
+   *.
    */
   async remove(viewerId: string, contactId: string): Promise<void> {
     if (!isUuid(contactId)) {

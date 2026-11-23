@@ -75,7 +75,7 @@ jobs:
           fetch-depth: 0
       - name: Start SeaweedFS (S3)
         # The two flags are needed: every bucket takes 7 volumes and the default cap is 8, so a
-        # few test buckets end in "Not enough data nodes found" (docs/edge-cases.md, #55).
+        # few test buckets end in "Not enough data nodes found".
         run: |
           docker run -d --name s3 -p 127.0.0.1:8333:8333 \
             -v "$PWD/ops/docker/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro" \

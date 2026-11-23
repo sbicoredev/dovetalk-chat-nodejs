@@ -25,5 +25,4 @@ old records are not rewritten.
 | [0017](0017-blocking-semantics.md)                     | What blocking does                                            |
 | [0018](0018-turborepo.md)                              | Turborepo for tasks, caching and Docker builds                |
 
-The diagrams that show how these fit together are in [docs/architecture.md](../architecture.md). Gaps and
-judgement calls found while building are in [docs/edge-cases.md](../edge-cases.md).
+The diagrams that show how these fit together are in [docs/architecture.md](../architecture.md). 

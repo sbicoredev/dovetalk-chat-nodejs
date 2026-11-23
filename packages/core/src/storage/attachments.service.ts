@@ -25,7 +25,7 @@ export const toAttachmentDto = (row: AttachmentRow, url: string): AttachmentDto 
 /**
  * Reads attachments as DTOs and lets files go once nothing uses them. A file is used while a
  * message or a profile photo points at it; a forward shares the original's file, so deleting one
- * message must not take the file from the other (docs/edge-cases.md, #13).
+ * message must not take the file from the other.
  */
 @Injectable()
 export class AttachmentsService {

@@ -46,7 +46,7 @@ What was checked about the alternatives (`npm view`, 2026-11-16):
   implements the `telemetry` option BullMQ itself has, and BullMQ makes the spans and carries the context
   in the job's options. It was **not tried**. Replacing the hand-written spans is a behaviour change (span
   names, attributes, how a `addBulk` of two jobs is traced, whether the worker's "done" lines keep their
-  trace), and the code uses tested hand-written spans. It is on the roadmap list: try it, compare
+  trace), and the code uses tested hand-written spans. Worth trying later: try it, compare
   the trace with the one in observability.md, and delete our code if it matches.
 
 ### Logs get their trace id from pino's instrumentation; the worker writes two lines under a saved context

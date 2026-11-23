@@ -64,7 +64,7 @@ export const apiEnvSchema = baseEnvSchema
     /**
      * A refresh token that was already exchanged is still accepted for this long, because two
      * tabs (or React StrictMode) can send the same cookie at once. After it, reuse revokes the
-     * whole sign-in. See docs/edge-cases.md #26.
+     * whole sign-in.
      */
     REFRESH_REUSE_WINDOW_MS: z.coerce.number().int().min(0).max(60_000).default(10_000),
     /** How long the guard remembers that a user still exists. 0 checks the database every time. */

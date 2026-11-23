@@ -33,7 +33,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
  * - `email` is stored lower case. The check constraint keeps it that way even for raw SQL.
  * - `phone` is what the person typed. `phone_digits` is derived from it by the database, so the
  *   unique index compares numbers regardless of spaces, dashes and brackets. Bot and ghost-contact
- *   numbers live on the owner's contact row, never here (docs/edge-cases.md, #2).
+ *   numbers live on the owner's contact row, never here.
  */
 export const users = pgTable(
   "users",
@@ -45,7 +45,7 @@ export const users = pgTable(
     about: text("about").notNull().default(DEFAULT_ABOUT),
     /**
      * The profile photo: an upload of this person's. Only the id is stored. The URL is signed
-     * when the profile is read, so it never goes stale (docs/edge-cases.md, #15).
+     * when the profile is read, so it never goes stale.
      */
     avatarAttachmentId: uuid("avatar_attachment_id").references((): AnyPgColumn => attachments.id, {
       onDelete: "set null",

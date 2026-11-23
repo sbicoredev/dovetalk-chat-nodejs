@@ -26,7 +26,7 @@ import { users } from "./users.js";
 /**
  * What a system message says, as data. The words are made when a viewer reads it, because they
  * differ per person: the one who made the group sees "You created this group", everyone else
- * sees "Imogen created this group" (docs/edge-cases.md, #8). People are user ids here.
+ * sees "Imogen created this group". People are user ids here.
  */
 export type SystemEvent =
   | { type: "group_created"; actorId: string }
@@ -110,7 +110,7 @@ export type NewMessage = typeof messages.$inferInsert;
 
 /**
  * One person's reaction to a message. A person has at most one per message: reacting with
- * another emoji replaces it, as in the prototype (docs/edge-cases.md, #9). The primary key
+ * another emoji replaces it, as in the prototype. The primary key
  * also serves "all reactions of this message".
  */
 export const messageReactions = pgTable(
@@ -134,7 +134,7 @@ export const messageReactions = pgTable(
 
 /**
  * "Delete for me": messages one person no longer sees. It is also how a message sent to someone
- * who blocked the sender is kept from them for good (docs/edge-cases.md, #19).
+ * who blocked the sender is kept from them for good.
  */
 export const messageHidden = pgTable(
   "message_hidden",

@@ -23,12 +23,11 @@ in the way a REST call can.
 - **Reuse detection.** A retired token that comes back **after a 10 second window**
   (`REFRESH_REUSE_WINDOW_MS`) is treated as copied, and the whole family is revoked: the thief and the person
   are both signed out. Inside the window the token rotates normally, because two tabs or React StrictMode in
-  development refresh at once and are not an attack ([edge cases #26](../edge-cases.md)).
+  development refresh at once and are not an attack.
 - **Guests** get a refresh token that never outlives the guest (`least(now() + ttl, guest_expires_at)`), and an
   expired guest's family is revoked on the next refresh.
 - **Cross-site requests.** `refresh` and `logout` are the only routes that trust the cookie, so they sit behind
-  `SameSite` and a second lock: a browser request whose `Origin` is not in `CORS_ORIGINS` is `403`
-  ([edge cases #28](../edge-cases.md)). A request with no `Origin` passes, since that is not a cross-site page.
+  `SameSite` and a second lock: a browser request whose `Origin` is not in `CORS_ORIGINS` is `403`. A request with no `Origin` passes, since that is not a cross-site page.
 - **Passwords** are hashed with Argon2id. Login and guest creation are throttled per IP (and login per email)
   in Redis, so the limit holds across API instances.
 - **Same origin in production.** The web app proxies `/api/*` to the API (a Next.js rewrite), which makes the
@@ -48,7 +47,7 @@ in the way a REST call can.
 ## Consequences
 
 - Signing out in one tab ends the family, but other tabs keep working until their access token expires (at
-  most 15 minutes). A broadcast between tabs would end them at once. It is not built ([edge cases #98](../edge-cases.md)).
+  most 15 minutes). A broadcast between tabs would end them at once. It is not built.
 - The client must share one in-flight refresh between callers (`session-manager.ts`), or its own parallel
   requests would look like reuse once the window passes.
 - The reuse window is a trade. A copied token replayed **within 10 seconds** of the real owner's refresh is not

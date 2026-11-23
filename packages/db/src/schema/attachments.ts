@@ -18,7 +18,7 @@ import { users } from "./users.js";
  * A file somebody uploaded. The bytes live in object storage under `storage_key`; this row is
  * what the API knows about them.
  *
- * Who points at it decides how long it lives (docs/edge-cases.md, #13 and #14):
+ * Who points at it decides how long it lives:
  * - a message (`messages.attachment_id`), which a forward shares with the original;
  * - a profile photo (`users.avatar_attachment_id`).
  * An attachment nothing points at for 24 hours is an orphan, and the cleanup job removes it.

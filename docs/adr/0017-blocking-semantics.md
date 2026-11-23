@@ -16,15 +16,12 @@ decide the rest, in particular what the blocked person sees.
 - **They blocked you, and you send:** the message is **stored and shown to you**, and looks sent. It never
   reaches them: no unread count, no `message:new`, and the chat is not revived on their side. The blocker also
   gets a row in `message_hidden` for it, the same mechanism as "delete for me", so the message **stays hidden
-  from them for good** and does not appear in their history if they unblock later
-  ([edge cases #19](../edge-cases.md)).
+  from them for good** and does not appear in their history if they unblock later.
 - **Typing and presence** stop in both directions. Each sees the other as offline, in the contact list and in
-  events. Blocking or unblocking sends both people the contact's current state at once
-  ([edge cases #69](../edge-cases.md)).
+  events. Blocking or unblocking sends both people the contact's current state at once.
 - **Forwarding** into a chat with a blocked person is skipped silently, as in the mock, so the result can be
-  shorter than the list of chats asked for ([edge cases #20](../edge-cases.md)).
-- **Bots** do not answer a person who blocked them, and the reply job checks again when it runs
-  ([edge cases #82](../edge-cases.md)).
+  shorter than the list of chats asked for.
+- **Bots** do not answer a person who blocked them, and the reply job checks again when it runs.
 - Group chats are not affected: blocking applies to direct chats.
 
 The check is one query in the send transaction (`MessagesService.blocks`) that returns both directions.
@@ -42,4 +39,4 @@ The check is one query in the send transaction (`MessagesService.blocks`) that r
 - The sender's view and the recipient's view of one chat differ. This is intended and is why the projection is
   per viewer ([ADR 0003](0003-per-viewer-projection.md)).
 - Blocking, unblocking, renaming and deleting a contact have no socket event of their own in the contract, so
-  the other side sees them on its next read ([edge cases #71](../edge-cases.md)).
+  the other side sees them on its next read.

@@ -19,7 +19,7 @@ const FIELD_VALUE_MAX = 1024;
 
 const parseUpload = multer({
   // The whole file is held in memory: 10 MB at most, then checked and sent to storage in one go.
-  // The type of a file is read from its first bytes, which needs them in hand (docs/edge-cases.md).
+  // The type of a file is read from its first bytes, which needs them in hand.
   storage: multer.memoryStorage(),
   // Busboy reads file names as latin1 unless told otherwise, which would turn "Büro.pdf" into
   // "BÃ¼ro.pdf". Browsers send UTF-8.

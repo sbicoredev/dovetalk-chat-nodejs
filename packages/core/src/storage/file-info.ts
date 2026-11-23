@@ -7,7 +7,7 @@ const RASTER_IMAGES = new Set(["image/jpeg", "image/png", "image/gif", "image/we
 
 /**
  * Types with no signature to sniff that we still believe when the client says so. Anything else
- * the client claims and the bytes do not prove becomes a plain download (docs/edge-cases.md, #18).
+ * the client claims and the bytes do not prove becomes a plain download.
  */
 const DECLARED_TEXT_TYPES = new Set([
   "text/plain",
@@ -57,7 +57,7 @@ export function cleanFileName(raw: string | null | undefined, fallback = "file")
 /**
  * The `Content-Disposition` and `Content-Type` a download is served with. Pictures are inline,
  * everything else is an attachment of an opaque type, so an uploaded HTML or SVG file can never
- * run in the page's origin (docs/edge-cases.md, #17).
+ * run in the page's origin.
  */
 export function servingHeaders(name: string, mime: string): { disposition: string; type: string } {
   const inline = isRasterImage(mime);

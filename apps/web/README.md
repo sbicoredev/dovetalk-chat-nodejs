@@ -140,6 +140,6 @@ Set `E2E_BASE_URL` for another address, and `E2E_CHROMIUM_PATH` to use a Chromiu
 ## Notes
 
 - No token is ever written to storage.
-- Uploads go through the `/api` proxy. Next caps a proxied request body at 10 MiB; the API's limit is 10 MB, and the composer checks it before uploading ([edge case 95](../../docs/edge-cases.md)).
+- Uploads go through the `/api` proxy. Next caps a proxied request body at 10 MiB; the API's limit is 10 MB, and the composer checks it before uploading.
 - In-chat search covers the messages loaded so far. The chat list search matches titles and the latest message.
 - Fonts (Bricolage Grotesque and Figtree) come from npm packages, so no network request is made at build time.

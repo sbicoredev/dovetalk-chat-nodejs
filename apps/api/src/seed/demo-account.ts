@@ -12,7 +12,7 @@ export const seedEnvSchema = z.object({
   DATABASE_URL: z.url({ protocol: /^postgres(?:ql)?$/u }),
   /**
    * The demo account's password is public (it is in the README), so it must never exist on a
-   * server by accident. Nothing is seeded unless this is set (docs/edge-cases.md, #31).
+   * server by accident. Nothing is seeded unless this is set.
    */
   SEED_DEMO_ACCOUNT: z.stringbool().default(false),
 });

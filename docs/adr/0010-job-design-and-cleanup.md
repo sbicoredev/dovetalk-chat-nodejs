@@ -14,7 +14,7 @@ takes.
 
 - **Who answers.** `findBotCandidates` is the one rule, used when the message is sent and again when the job
   runs, because blocks and memberships change in between. Only a person's message sets a bot going (a
-  bot's never does, which stops bots in a group answering each other, edge case 24). The sender must still
+  bot's never does, which stops bots in a group answering each other). The sender must still
   have the chat on their list, so a chat deleted while the bot was "typing" is not brought back. A bot the
   sender blocked stays quiet.
 - **Groups too.** The first design covered direct chats only. The mock answers in groups as well, and the conformance
@@ -47,7 +47,7 @@ Four jobs, each repeating on its own interval (`CLEANUP_*_EVERY_MS`), each worki
 - **Expired statuses.** Readers already hide a note by the database clock, so the job only stops the table
   growing.
 - **Refresh tokens: expired and long-revoked ones go, rotated ones stay until they expire.** Presenting a
-  rotated token again is how a stolen copy is noticed (the whole sign-in is revoked, edge case 26), and
+  rotated token again is how a stolen copy is noticed (the whole sign-in is revoked), and
   that needs the row. A revoked token needs nothing, since using it is a 401 like an unknown one.
 - **Expired guests.** The database cascades most of it (sessions, contacts, memberships, messages, files,
   notes, ghost contacts). The job adds what the cascade cannot: removing the files from storage, and

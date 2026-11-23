@@ -43,4 +43,4 @@ chat counts 1, 2, 3 with no gaps ([ADR 0014](0014-idempotency-keys-for-sends.md)
 - Deleting a message for everyone keeps its row (`deleted = true`) so its `seq` stays a valid cursor and the
   list has no hole.
 - Full-text search (`?q=`) is not built. It would need a ranking, highlighting and a paging design the client
-  does not have; it is on the roadmap ([docs/roadmap.md](../roadmap.md)).
+  does not have; it is not planned yet.

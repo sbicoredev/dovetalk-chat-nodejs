@@ -16,8 +16,8 @@ export function describeDependencyOutage(service: Extract<Service, "redis" | "po
 
       control("kill", service);
       await waitUntilNotReady(request);
-      // Liveness never looks at dependencies, and the process did not crash (docs/edge-cases.md
-      // #32: a dropped connection must not take Node down).
+      // Liveness never looks at dependencies, and the process did not crash
+      // (a dropped connection must not take Node down).
       const during = await liveness(request);
       expect(during.uptimeSeconds).toBeGreaterThanOrEqual(before.uptimeSeconds);
 
@@ -46,8 +46,7 @@ export function describeDependencyOutage(service: Extract<Service, "redis" | "po
       await expectLiveChat(alicePage, bobPage, `after ${service}`);
 
       // The screen did not lie: a send that looked sent is stored, and one that looked refused is not.
-      // (A message announced while Redis was down is lost as an event, and shows up on a reload.
-      // docs/edge-cases.md #67.)
+      // (A message announced while Redis was down is lost as an event, and shows up on a reload.)
       await bobPage.reload();
       await expect(messageRow(bobPage, `alice after ${service}`)).toHaveCount(1);
       await expect(messageRow(bobPage, `during ${service} outage`)).toHaveCount(

@@ -629,7 +629,7 @@ export class MessagesService {
    * Makes a stored message reach the other members: one more unread for each of them, and a chat
    * they had deleted comes back (what they cleared stays cleared). If the one person on the
    * other end has blocked the sender, none of that happens and the message is hidden from them
-   * for good, so it does not appear if they unblock (docs/edge-cases.md, #19).
+   * for good, so it does not appear if they unblock.
    */
   private async deliver(
     tx: Transaction,

@@ -7,7 +7,7 @@ import { guardStack, PRIYA } from "../../support/stack";
 guardStack();
 
 test.describe("the worker dies", () => {
-  it("a bot's reply that was pending is still delivered once a worker is back (docs/edge-cases.md #76)", async ({
+  it("a bot's reply that was pending is still delivered once a worker is back", async ({
     page,
   }) => {
     await page.goto("/login");

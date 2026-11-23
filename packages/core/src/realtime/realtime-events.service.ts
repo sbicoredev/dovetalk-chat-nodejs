@@ -395,7 +395,7 @@ export class RealtimeEvents implements BeforeApplicationShutdown {
     if (!status || status.expiresAt.getTime() <= Date.now()) {
       return;
     }
-    // Anybody with a contact row for the author sees their statuses, saved or not (edge case 38).
+    // Anybody with a contact row for the author sees their statuses, saved or not.
     const watchers = await this.db
       .select({ ownerId: contacts.ownerId, contactId: contacts.id })
       .from(contacts)

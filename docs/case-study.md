@@ -55,8 +55,7 @@ safe to swap the backend under a working client.
   Postgres 10%, so the limit was Node's CPU and not the database, and no index was added. A profile showed a send
   taking 17 SQL round trips. Two redundant ones were removed (14 now), worth 2 to 4%, which is inside the noise of
   a shared machine, and the report says so. The bigger change it points at, passing the send's context to the
-  fan-out instead of re-reading it, was not made. [docs/scaling.md](scaling.md) also covers what changes at 10x and
-  100x.
+  fan-out instead of re-reading it, was not made. 
 
 ## Results
 
@@ -87,8 +86,7 @@ history found nothing.
 
 No hosted demo, no screenshots or video, no full-text search, and the Compose stack, nginx and the Grafana
 dashboards were written and checked for syntax but not run with traffic in the environment where the numbers were
-measured. [docs/roadmap.md](roadmap.md) lists them, and the [edge-case register](edge-cases.md) records every
-judgement call.
+measured. 
 
 ## Stack
 

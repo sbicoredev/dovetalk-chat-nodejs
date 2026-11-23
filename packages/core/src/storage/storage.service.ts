@@ -27,7 +27,7 @@ const LINK_LIFETIME_SECONDS = 2 * 3600;
  * Signed links are made from the start of the current hour, so every request inside that hour gets
  * the same link, which keeps browser caches useful and DTOs stable. A link made at 10:59 is
  * valid until 12:00, so one is always valid for at least an hour after it is handed out
- * (docs/edge-cases.md, #16).
+ *.
  */
 @Injectable()
 export class StorageService implements OnModuleInit {
@@ -138,7 +138,7 @@ export class StorageService implements OnModuleInit {
   /**
    * The object key a link of ours points at, or `null` for any other address. This is the inverse
    * of `signedUrl`, so a client can hand a link it got from an upload back to the API, which
-   * keeps the attachment, never the link (docs/edge-cases.md, #15). Only the address is read:
+   * keeps the attachment, never the link. Only the address is read:
    * the signature does not matter, because what the key names is looked up and checked against
    * its owner afterwards.
    */

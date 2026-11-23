@@ -87,7 +87,7 @@ the work of.
 
 - A reload costs one request (`/auth/refresh`) before the app shows anything, and a cookie rotation per
   tab. Two tabs reloading at the same moment can race on the cookie; the API's reuse window
-  (`REFRESH_REUSE_WINDOW_MS`, default 10 s) is what keeps that from ending the login (edge case 90).
+  (`REFRESH_REUSE_WINDOW_MS`, default 10 s) is what keeps that from ending the login.
 - A tab that was asleep or throttled for a long time can come back with an expired token because its
   renewal timer did not run. The next request gets a 401, and the single refresh-and-retry path repairs it
   without the person noticing (the same path as the second check below).

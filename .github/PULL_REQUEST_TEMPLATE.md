@@ -15,6 +15,6 @@
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm lint:boundaries` and `pnpm test` pass
 - [ ] New behaviour has a test; a new endpoint is in OpenAPI with its error codes
 - [ ] A rule both apps need is in `packages/core`, not copied
-- [ ] Docs updated if behaviour or a decision changed (`docs/API.md`, an ADR, `docs/edge-cases.md`)
+- [ ] Docs updated if behaviour or a decision changed (`docs/API.md` or an ADR)
 - [ ] Commits follow Conventional Commits with an allowed scope
 - [ ] No secrets, `.env` files or generated files

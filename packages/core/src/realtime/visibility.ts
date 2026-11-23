@@ -1,6 +1,6 @@
 /** What one person's contact says about whether somebody is online. */
 export interface OnlineInput {
-  /** Either of the two has blocked the other. Blocked people lose presence from each other (docs/edge-cases.md, #19). */
+  /** Either of the two has blocked the other. Blocked people lose presence from each other. */
   blockedEitherWay: boolean;
   /** A bot is as available as it was seeded, whoever looks. */
   botOnlineDefault: boolean;

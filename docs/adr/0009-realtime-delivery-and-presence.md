@@ -83,9 +83,9 @@ is not used: through the adapter it reaches every instance.
 - A lost event is not replayed. A client sees it on its next load.
 - Presence assumes one Redis (or Sentinel), not Cluster, because the scripts build key names.
 - Telling a group reads each recipient's contacts, about N squared rows for a group of N. Measured and
-  recorded in [docs/scaling.md](../scaling.md).
+  measured in the load tests (`tests/load`).
 - There are no events for deleting a status, blocking, renaming or deleting a contact, or profile
-  changes: the contract has none ([edge case 71](../edge-cases.md)).
+  changes: the contract has none.
 - The web client has to handle `connect_error` with `UNAUTHORIZED` (refresh, then `connect()`). It
   does.
 
